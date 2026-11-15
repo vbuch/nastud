@@ -57,6 +57,28 @@ before the current observation's Sofia date. It does not load a historical
 backfill file. It uses the complete incident response's count and observation
 time as the current observation, keeping the published list and counter aligned.
 
+## Listed additions and removals
+
+Na Stud derives optional `listingChanges: { added, removed }` in its published
+`timeline.json`. This is a consumer field, calculated from the current complete
+listing and the previous Sofia calendar day's complete closing listing already
+fetched for daily incident history. Use stable `id` set differences, including
+both accidents and repairs. Changes to `accidentId` and record fields do not
+create additions or removals.
+
+The dated baseline must match the net comparison's count and actual `observedAt`.
+Otherwise the breakdown is null, including missing detailed history or missing
+aggregate comparison. A verified empty capture supports real zero values.
+Added minus removed equals the displayed net change. A stale current capture
+keeps its own date as the reference for the previous day.
+
+This compares endpoint membership. Records added and removed between those two
+captures are omitted. Provider request [OboApp #69](https://github.com/vbuch/oboapp/issues/69)
+asks for observed transitions across all retained complete captures, including
+actual interval timestamps and coverage information. Even that capability is
+limited by the crawler's observation cadence and gaps. Removal from a listing
+does not confirm restored service.
+
 ## Incident listings
 
 The incident response supplies:

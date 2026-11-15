@@ -27,6 +27,20 @@ Never put it in source files, issue text, workflow output or published artifacts
 Fixture development and checks need no API key or OboApp checkout. Follow the
 [README development steps](../README.md#development) in a fresh checkout or worktree.
 
+## Added and removed listing counts
+
+The main counter's optional breakdown reuses the preceding day's detailed
+listing fetched for the 14-day incident history. No extra API requests or
+configuration are needed. Verify that `timeline.json` contains `listingChanges`
+and that added minus removed matches the net comparison. Missing detailed
+history or a baseline count/timestamp mismatch leaves this field null and hides
+the breakdown. Fixture builds without `--incident-daily` also omit it.
+
+The disclosure states both original observation timestamps and the sampling
+limits. Refreshes receive the breakdown together with the same timeline and
+comparison. Track the full retained-capture API request in
+[OboApp #69](https://github.com/vbuch/oboapp/issues/69).
+
 ## Publication flow
 
 `.github/workflows/pages.yml` runs on main-branch pushes, manual dispatches and

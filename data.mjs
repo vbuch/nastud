@@ -78,6 +78,41 @@ export function normalizeTimeline(input) {
   };
 }
 
+export function getListingChanges(history, current, comparison) {
+  if (!history || !current || !comparison) {
+    return null;
+  }
+  const baseline = history.daily.find((entry) => {
+    return entry.date === previousDate(sofiaDate(current.observedAt));
+  })?.snapshot;
+  if (
+    !baseline
+    || baseline.count !== comparison.count
+    || Date.parse(baseline.observedAt) !== Date.parse(comparison.observedAt)
+  ) {
+    return null;
+  }
+  const previousIds = new Set(baseline.incidents.map((incident) => {
+    return incident.id;
+  }));
+  const currentIds = new Set(current.incidents.map((incident) => {
+    return incident.id;
+  }));
+  let added = 0;
+  let removed = 0;
+  for (const id of currentIds) {
+    if (!previousIds.has(id)) {
+      added += 1;
+    }
+  }
+  for (const id of previousIds) {
+    if (!currentIds.has(id)) {
+      removed += 1;
+    }
+  }
+  return { added, removed };
+}
+
 export function presentation(timeline, now = new Date()) {
   const current = timeline.current;
   if (!current) {

@@ -37,7 +37,9 @@ test("omits a comparison when yesterday is missing", () => {
 
 test("uses the new nightly closing count after the next Sofia day begins", () => {
   const daily = [
-    ...fixture.daily,
+    ...fixture.daily.filter((day) => {
+      return day.date !== "2026-11-10";
+    }),
     { date: "2026-11-10", count: 98, observedAt: "2026-11-10T20:30:00.000Z" },
   ];
   const timeline = normalizeTimeline({

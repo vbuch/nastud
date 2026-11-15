@@ -102,6 +102,19 @@ export function formatComparisonText(comparison, current, now = new Date()) {
   return "С " + Math.abs(change) + " " + direction + " от " + reference + ".";
 }
 
+export function formatListingChanges(changes) {
+  return changes ? changes.added + " добавени · " + changes.removed + " премахнати" : "";
+}
+
+export function formatListingChangesDetails(data, now = new Date()) {
+  if (!data?.listingChanges) {
+    return "";
+  }
+  return "Сравнение на списъците " + formatObservedLabel(data.comparison.observedAt, now)
+    + " и " + formatObservedLabel(data.current.observedAt, now)
+    + ". Промени между тези две проверки може да липсват. Премахването от списъка не потвърждава, че проблемът е отстранен.";
+}
+
 export function getDataNotice(current) {
   return current ? "" : "В момента няма актуални данни.";
 }
@@ -143,6 +156,22 @@ export function normalizeTimeline(value) {
     throw new Error("Invalid comparison");
   }
 
+  const listingChanges = value.listingChanges ?? null;
+  if (listingChanges !== null && (
+    !isRecord(listingChanges)
+    || !comparison
+    || !current
+    || !isCount(listingChanges.added)
+    || !isCount(listingChanges.removed)
+    || listingChanges.added > current.count
+    || listingChanges.removed > comparison.count
+    || listingChanges.added - listingChanges.removed !== comparison.change
+    || getSofiaDateKey(comparison.observedAt) !== comparison.date
+    || comparison.date !== new Date(Date.parse(getSofiaDateKey(current.observedAt) + "T12:00:00Z") - DAY_MILLISECONDS).toISOString().slice(0, 10)
+  )) {
+    throw new Error("Invalid listing changes");
+  }
+
   return {
     sourceType: typeof value.sourceType === "string" ? value.sourceType : "toplo-bg",
     locality: typeof value.locality === "string" ? value.locality : "bg.sofia",
@@ -152,6 +181,7 @@ export function normalizeTimeline(value) {
       return left.date.localeCompare(right.date);
     }),
     comparison,
+    listingChanges,
     weather: normalizeWeather(value.weather ?? null),
   };
 }
@@ -323,6 +353,7 @@ export function startCounter() {
   }
   const observedLabel = root.querySelector("#observed-label");
   const comparison = root.querySelector("#comparison");
+  const listingChanges = root.querySelector("#listing-changes");
   const notice = root.querySelector("#data-notice");
   const chart = root.querySelector("#timeline-chart");
   const svg = root.querySelector("#timeline-svg");
@@ -578,6 +609,14 @@ export function startCounter() {
     observedLabel.textContent = formatObservedLabel(data?.current?.observedAt);
     observedLabel.dateTime = data?.current?.observedAt ?? "";
     comparison.textContent = formatComparisonText(data?.comparison, data?.current);
+    if (listingChanges) {
+      listingChanges.hidden = !data?.listingChanges;
+      listingChanges.querySelector("summary").textContent = formatListingChanges(data?.listingChanges);
+      listingChanges.querySelector("p").textContent = formatListingChangesDetails(data);
+      if (listingChanges.hidden) {
+        listingChanges.open = false;
+      }
+    }
     notice.textContent = getDataNotice(data?.current);
     if (rangeDate !== getSofiaDateKey(new Date())) {
       drawTimeline();
@@ -635,6 +674,13 @@ export function startCounter() {
     selectPoint(nearest);
   }
 
+  listingChanges?.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && listingChanges.open) {
+      event.preventDefault();
+      listingChanges.open = false;
+      listingChanges.querySelector("summary").focus();
+    }
+  });
   chartButton.addEventListener("pointermove", selectAtPointer);
   chartButton.addEventListener("pointerdown", selectAtPointer);
   weatherCredit.addEventListener("keydown", (event) => {

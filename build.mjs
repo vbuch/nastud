@@ -3,7 +3,8 @@ import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { escapeHtml, normalizeTimeline, presentation, serializeData, sofiaDate } from "./data.mjs";
+import { escapeHtml, getListingChanges, normalizeTimeline, presentation, serializeData, sofiaDate } from "./data.mjs";
+import { formatListingChanges, formatListingChangesDetails } from "./src/app.js";
 import { renderShareImage } from "./share-image.mjs";
 import { normalizeIncidents } from "./src/incidents.js";
 import { fetchWeather } from "./weather.mjs";
@@ -145,6 +146,7 @@ export async function buildSite({
       ? { count: incidentListing.count, observedAt: incidentListing.observedAt }
       : timelineInput.current,
   });
+  timeline.listingChanges = getListingChanges(history, incidentListing, timeline.comparison);
   if (requireCurrent && !timeline.current) {
     throw new Error("A current snapshot is required before publishing");
   }
@@ -174,6 +176,9 @@ export async function buildSite({
     OBSERVED_LABEL: escapeHtml(values.observedLabel),
     CURRENT_DATETIME: escapeHtml(values.currentDatetime),
     COMPARISON: escapeHtml(values.comparison),
+    LISTING_CHANGES_HIDDEN: timeline.listingChanges ? "" : "hidden",
+    LISTING_CHANGES: escapeHtml(formatListingChanges(timeline.listingChanges)),
+    LISTING_CHANGES_DETAILS: escapeHtml(formatListingChangesDetails(timeline, now)),
     DATA_NOTICE: escapeHtml(values.notice),
     META_TITLE: escapeHtml(values.title),
     META_DESCRIPTION: escapeHtml(values.description),

@@ -40,6 +40,10 @@
               <h1 id="counter-heading"><button class="st-incidents-open" id="incidents-open" type="button" aria-haspopup="dialog" aria-controls="incidents-dialog" disabled>Аварии и ремонти</button> <time id="observed-label" datetime="{{CURRENT_DATETIME}}">{{OBSERVED_LABEL}}</time></h1>
               <p class="st-number" id="current-count">{{COUNT}}</p>
               <p class="st-comparison" id="comparison">{{COMPARISON}}</p>
+              <details class="st-listing-changes" id="listing-changes" {{LISTING_CHANGES_HIDDEN}}>
+                <summary>{{LISTING_CHANGES}}</summary>
+                <p tabindex="0">{{LISTING_CHANGES_DETAILS}}</p>
+              </details>
               <p class="st-data-notice" id="data-notice" role="status">{{DATA_NOTICE}}</p>
               <noscript><p class="st-data-notice">За пълния списък отвори <a href="https://toplo.bg/accidents-and-maintenance">сайта на Топлофикация</a>.</p></noscript>
             </div>

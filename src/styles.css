@@ -97,6 +97,44 @@
     font-size: clamp(11px, 1.25vw, 16px);
     line-height: 1.35;
   }
+  #counter-app .st-listing-changes {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    margin: 4px auto 0;
+    color: var(--st-muted);
+    font-size: clamp(11px, 1.25vw, 16px);
+    line-height: 1.35;
+  }
+  #counter-app .st-listing-changes summary {
+    cursor: pointer;
+  }
+  #counter-app .st-listing-changes p {
+    position: absolute;
+    z-index: 5;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(40ch, 86vw);
+    max-height: 30svh;
+    overflow: auto;
+    margin: 6px 0 0;
+    padding: 12px;
+    border: 1px solid var(--st-speck);
+    border-radius: 6px;
+    background: var(--st-paper);
+    text-align: left;
+    box-shadow: 0 4px 12px var(--st-shadow);
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    #counter-app .st-listing-changes p {
+      top: auto;
+      bottom: 100%;
+      left: 0;
+      margin: 0 0 6px;
+      transform: none;
+    }
+  }
   #counter-app .st-comparison:empty,
   #counter-app .st-data-notice:empty {
     display: none;
