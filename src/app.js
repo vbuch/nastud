@@ -1,3 +1,4 @@
+import { normalizeIncidentChanges, getObservedListingChanges } from "./incident-changes.js";
 import { normalizeWeather } from "./weather.js";
 
 const SOFIA_TIME_ZONE = "Europe/Sofia";
@@ -102,17 +103,55 @@ export function formatComparisonText(comparison, current, now = new Date()) {
   return "С " + Math.abs(change) + " " + direction + " от " + reference + ".";
 }
 
-export function formatListingChanges(changes) {
-  return changes ? changes.added + " добавени · " + changes.removed + " премахнати" : "";
+export function formatListingChanges(changes, observed = null) {
+  return changes ? changes.added + " добавени · " + changes.removed + " премахнати"
+    : observed ? "Няма данни за добавени и премахнати" : "";
 }
 
 export function formatListingChangesDetails(data, now = new Date()) {
+  if (data?.incidentChanges) {
+    return formatObservedChangesDetails(data, now);
+  }
   if (!data?.listingChanges) {
     return "";
   }
   return "Сравнение на списъците " + formatObservedLabel(data.comparison.observedAt, now)
     + " и " + formatObservedLabel(data.current.observedAt, now)
     + ". Промени между тези две проверки може да липсват. Премахването от списъка не потвърждава, че проблемът е отстранен.";
+}
+
+function formatObservedChangesDetails(data, now) {
+  const changes = data.incidentChanges;
+  const coverage = changes.coverage;
+  const reasons = {
+    missing_baseline: "Липсва проверка за предходния ден.",
+    missing_end: "Липсва проверка за избрания ден.",
+    missing_incident_details: "Липсват подробни списъци за част от проверките.",
+    capture_limit_exceeded: "Периодът надвишава лимита на API за проверки.",
+    missing_history: "Историята не достига до последната проверка.",
+  };
+  const parts = [];
+  if (changes.baseline && changes.end) {
+    parts.push("Между проверките " + formatObservedLabel(changes.baseline.observedAt, now)
+      + " и " + formatObservedLabel(changes.end.observedAt, now) + ".");
+  }
+  if (data.listingChanges) {
+    parts.push("Промени между " + coverage.detailedCaptureCount + " запазени проверки. Включват се повторни появи и записи, добавени и премахнати в периода.");
+  } else if (changes.totals) {
+    parts.push("Периодът не съвпада с проверките на показания брояч. Очакваме съпоставими данни.");
+  }
+  for (const reason of coverage.reasons) {
+    parts.push(reasons[reason]);
+  }
+  for (const gap of coverage.gaps) {
+    parts.push("Пауза между проверки: " + formatObservedLabel(gap.fromObservedAt, now)
+      + " и " + formatObservedLabel(gap.toObservedAt, now) + ".");
+  }
+  if (coverage.stale) {
+    parts.push("Последната запазена проверка е преди повече от " + coverage.staleAfterMinutes + " минути.");
+  }
+  parts.push("Проверките обикновено са през 30 минути от 07:00 до 22:30. Промени между тях може да липсват. Непрекъснатостта на историята е неизвестна. Премахването от списъка не потвърждава, че проблемът е отстранен.");
+  return parts.join(" ");
 }
 
 export function getDataNotice(current) {
@@ -156,15 +195,21 @@ export function normalizeTimeline(value) {
     throw new Error("Invalid comparison");
   }
 
+  const incidentChanges = normalizeIncidentChanges(value.incidentChanges ?? null);
   const listingChanges = value.listingChanges ?? null;
+  const observedTotals = getObservedListingChanges(incidentChanges, current, comparison);
+  if (incidentChanges && (listingChanges?.added !== observedTotals?.added
+    || listingChanges?.removed !== observedTotals?.removed)) {
+    throw new Error("Listing changes must match observed incident changes");
+  }
   if (listingChanges !== null && (
     !isRecord(listingChanges)
     || !comparison
     || !current
     || !isCount(listingChanges.added)
     || !isCount(listingChanges.removed)
-    || listingChanges.added > current.count
-    || listingChanges.removed > comparison.count
+    || (!incidentChanges && listingChanges.added > current.count)
+    || (!incidentChanges && listingChanges.removed > comparison.count)
     || listingChanges.added - listingChanges.removed !== comparison.change
     || getSofiaDateKey(comparison.observedAt) !== comparison.date
     || comparison.date !== new Date(Date.parse(getSofiaDateKey(current.observedAt) + "T12:00:00Z") - DAY_MILLISECONDS).toISOString().slice(0, 10)
@@ -182,6 +227,7 @@ export function normalizeTimeline(value) {
     }),
     comparison,
     listingChanges,
+    incidentChanges,
     weather: normalizeWeather(value.weather ?? null),
   };
 }
@@ -610,8 +656,8 @@ export function startCounter() {
     observedLabel.dateTime = data?.current?.observedAt ?? "";
     comparison.textContent = formatComparisonText(data?.comparison, data?.current);
     if (listingChanges) {
-      listingChanges.hidden = !data?.listingChanges;
-      listingChanges.querySelector("summary").textContent = formatListingChanges(data?.listingChanges);
+      listingChanges.hidden = !data?.listingChanges && !data?.incidentChanges;
+      listingChanges.querySelector("summary").textContent = formatListingChanges(data?.listingChanges, data?.incidentChanges);
       listingChanges.querySelector("p").textContent = formatListingChangesDetails(data);
       if (listingChanges.hidden) {
         listingChanges.open = false;

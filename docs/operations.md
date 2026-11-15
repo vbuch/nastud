@@ -29,17 +29,30 @@ Fixture development and checks need no API key or OboApp checkout. Follow the
 
 ## Added and removed listing counts
 
-The main counter's optional breakdown reuses the preceding day's detailed
-listing fetched for the 14-day incident history. No extra API requests or
-configuration are needed. Verify that `timeline.json` contains `listingChanges`
-and that added minus removed matches the net comparison. Missing detailed
-history or a baseline count/timestamp mismatch leaves this field null and hides
-the breakdown. Fixture builds without `--incident-daily` also omit it.
+The build fetches `incident-changes?date=YYYY-MM-DD` once, using the current
+listing's Sofia observation date. It uses the normal configured API origin and
+key. The API deployed through [OboApp PR #71](https://github.com/vbuch/oboapp/pull/71)
+is required for current-data publication. No new secrets or variables are needed.
+Together with the timeline, current list and 13 dated lists, this makes at most
+16 OboApp requests per publication.
 
-The disclosure states both original observation timestamps and the sampling
-limits. Refreshes receive the breakdown together with the same timeline and
-comparison. Track the full retained-capture API request in
-[OboApp #69](https://github.com/vbuch/oboapp/issues/69).
+Verify `timeline.json` retains `incidentChanges` with endpoint timestamps and
+coverage. Its display `listingChanges` must match the provider totals, with
+added minus removed equal to the net comparison. Both provider endpoints must
+match the displayed count/comparison counts and timestamps. A capture arriving
+between requests can leave totals unavailable for one publication. Preserve the
+coverage and let a later publication align the observations.
+
+Null provider totals show an unavailable breakdown, with the documented reasons
+in the disclosure. Never substitute endpoint-only differences or zero totals.
+Other API errors and invalid responses stop publication. Gaps include overnight
+pauses; continuity stays unknown. Browser refreshes read the same published
+timeline, including its original timestamps and coverage.
+
+Use `--incident-changes test/fixtures/incident-changes.json` for an offline
+fixture. `pnpm build:fixture` includes this argument. The fixture has more
+transitions than endpoint differences to cover temporary records. Builds
+without this input omit the breakdown.
 
 ## Publication flow
 
@@ -61,7 +74,8 @@ Current-data builds also request Sofia temperature history from Open-Meteo's
 archive API. This request uses no API key. Weather failure publishes the valid
 incident data with a temperature-unavailable notice. OboApp failures stop
 publication except for the documented unavailable-day response for dated
-incident history.
+incident history. A successful incident-changes response with unavailable
+coverage publishes that explicit unknown state.
 
 Pull requests run tests and build fixture previews. They do not publish to the
 production Pages environment. Use a preview artifact to review a pull request.
@@ -81,7 +95,8 @@ fetched history. The provider selects the last complete capture from each
 requested day. Each row keeps its actual source-check timestamp.
 
 There are at most 13 dated requests plus the existing timeline and current
-listing requests, for at most 15 OboApp requests per publication. Each request
+listing requests. With the incident-changes request, publication uses at most
+16 OboApp requests. Each request
 uses the configured `X-Api-Key`, the same HTTPS and redirect restrictions, a
 15-second timeout and the existing 1 MB response limit. Requests have no
 automatic retry. Weather is a separate public request.

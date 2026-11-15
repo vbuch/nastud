@@ -59,25 +59,44 @@ time as the current observation, keeping the published list and counter aligned.
 
 ## Listed additions and removals
 
-Na Stud derives optional `listingChanges: { added, removed }` in its published
-`timeline.json`. This is a consumer field, calculated from the current complete
-listing and the previous Sofia calendar day's complete closing listing already
-fetched for daily incident history. Use stable `id` set differences, including
-both accidents and repairs. Changes to `accidentId` and record fields do not
-create additions or removals.
+The build makes one additional authenticated request:
+`GET /v1/sources/toplo-bg/incident-changes?date=YYYY-MM-DD`. The requested date
+is the current incident listing's Sofia observation date, including when stale.
+OboApp selects the preceding calendar day's closing capture as `baseline` and
+the requested day's latest capture as `end`. The response preserves both counts
+and actual `observedAt`, `date`, `baselineDate`, `netChange`, nullable `totals`
+and `coverage`. See [OboApp PR #71](https://github.com/vbuch/oboapp/pull/71).
 
-The dated baseline must match the net comparison's count and actual `observedAt`.
-Otherwise the breakdown is null, including missing detailed history or missing
-aggregate comparison. A verified empty capture supports real zero values.
-Added minus removed equals the displayed net change. A stale current capture
-keeps its own date as the reference for the previous day.
+The provider compares stable IDs across every retained capture in the interval.
+Temporary appearances and reappearances count on each transition. Totals can
+exceed endpoint counts, including when both endpoints are empty. Available
+`totals.added - totals.removed` must equal `netChange`, which must equal
+`end.count - baseline.count`. Revisions to fields such as `accidentId` add no
+transitions. A verified empty capture supports known zero totals.
 
-This compares endpoint membership. Records added and removed between those two
-captures are omitted. Provider request [OboApp #69](https://github.com/vbuch/oboapp/issues/69)
-asks for observed transitions across all retained complete captures, including
-actual interval timestamps and coverage information. Even that capability is
-limited by the crawler's observation cadence and gaps. Removal from a listing
-does not confirm restored service.
+The published timeline retains the validated response as `incidentChanges` and
+exposes its totals as `listingChanges` only when both endpoint counts and exact
+timestamps match the displayed current observation and net comparison. A
+publication crossing a new capture can produce a mismatch; publish the counter
+and coverage with null display totals until a later publication aligns them.
+Never combine totals from another interval or fall back to endpoint membership.
+Older public files with only endpoint-derived `listingChanges` remain readable.
+
+Coverage preserves status, reasons, retained/detailed capture counts, gap
+threshold and intervals, latest observation, stale flag and stale threshold.
+`continuity` remains `unknown` and `failedChecks` remains `not_recorded`.
+Intervals longer than 45 minutes include scheduled overnight pauses. The normal
+provider schedule is every 30 minutes from 07:00 through 22:30 Sofia time;
+actual timestamps govern coverage. Changes between checks can still be missed.
+
+A successful unavailable response has null totals and one or more reasons:
+`missing_baseline`, `missing_end`, `missing_incident_details`,
+`capture_limit_exceeded` or `missing_history`. Preserve these reasons and show
+an unavailable breakdown with an accessible explanation. The query limit is
+256 captures after the baseline. Unknown values remain unknown. Other HTTP
+failures, malformed responses and transport errors stop publication. No API
+credentials enter public files. Listing removal does not confirm restored
+service.
 
 ## Incident listings
 
@@ -184,8 +203,8 @@ The initial publication window is 14 consecutive Sofia calendar days ending on
 the current listing's observation date. The build reuses that current listing
 for the final day and requests the preceding 13 dates once each for all incident
 pages. A stale current observation keeps its own date as the window's end. This
-adds at most 13 requests to the timeline and current-listing reads, for at most
-15 OboApp requests per publication. No request is retried automatically.
+adds at most 13 requests to the timeline and current-listing reads, plus the incident-changes query, for at most
+16 OboApp requests per publication. No request is retried automatically.
 
 A dated `503` with exactly
 `{"error":"No complete incident listing is available for the requested date"}`

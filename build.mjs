@@ -3,13 +3,14 @@ import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { escapeHtml, getListingChanges, normalizeTimeline, presentation, serializeData, sofiaDate } from "./data.mjs";
+import { escapeHtml, normalizeTimeline, presentation, serializeData, sofiaDate } from "./data.mjs";
 import { formatListingChanges, formatListingChangesDetails } from "./src/app.js";
 import { renderShareImage } from "./share-image.mjs";
 import { normalizeIncidents } from "./src/incidents.js";
 import { fetchWeather } from "./weather.mjs";
 import { buildIncidentPages } from "./incident-page.mjs";
 import { getDailyHistoryDates, normalizeIncidentDailyHistory } from "./src/incident-daily.js";
+import { normalizeIncidentChanges, getObservedListingChanges } from "./src/incident-changes.js";
 
 const directory = dirname(fileURLToPath(import.meta.url));
 
@@ -83,6 +84,18 @@ export async function fetchIncidents(timelineUrl, apiKey) {
   return normalizeIncidents(await fetchApiJson(getIncidentsUrl(timelineUrl), apiKey, "incidents"));
 }
 
+export async function fetchIncidentChanges(timelineUrl, apiKey, snapshot) {
+  const url = new URL(getIncidentsUrl(timelineUrl));
+  url.pathname = url.pathname.replace(/\/incidents$/, "/incident-changes");
+  const date = sofiaDate(snapshot.observedAt);
+  url.searchParams.set("date", date);
+  const changes = normalizeIncidentChanges(await fetchApiJson(url, apiKey, "incident changes"));
+  if (!changes || changes.date !== date) {
+    throw new Error("Incident changes must match the requested Sofia date");
+  }
+  return changes;
+}
+
 export async function fetchIncidentDailyHistory(timelineUrl, apiKey, snapshot) {
   const current = normalizeIncidents(snapshot);
   const dates = getDailyHistoryDates(current.observedAt);
@@ -109,6 +122,7 @@ export async function buildSite({
   data,
   incidents = null,
   incidentDaily = null,
+  incidentChanges = null,
   weather,
   fetchWeatherHistory = false,
   outDirectory = resolve(directory, "dist"),
@@ -146,7 +160,8 @@ export async function buildSite({
       ? { count: incidentListing.count, observedAt: incidentListing.observedAt }
       : timelineInput.current,
   });
-  timeline.listingChanges = getListingChanges(history, incidentListing, timeline.comparison);
+  timeline.incidentChanges = normalizeIncidentChanges(incidentChanges);
+  timeline.listingChanges = getObservedListingChanges(timeline.incidentChanges, timeline.current, timeline.comparison);
   if (requireCurrent && !timeline.current) {
     throw new Error("A current snapshot is required before publishing");
   }
@@ -176,8 +191,8 @@ export async function buildSite({
     OBSERVED_LABEL: escapeHtml(values.observedLabel),
     CURRENT_DATETIME: escapeHtml(values.currentDatetime),
     COMPARISON: escapeHtml(values.comparison),
-    LISTING_CHANGES_HIDDEN: timeline.listingChanges ? "" : "hidden",
-    LISTING_CHANGES: escapeHtml(formatListingChanges(timeline.listingChanges)),
+    LISTING_CHANGES_HIDDEN: timeline.incidentChanges ? "" : "hidden",
+    LISTING_CHANGES: escapeHtml(formatListingChanges(timeline.listingChanges, timeline.incidentChanges)),
     LISTING_CHANGES_DETAILS: escapeHtml(formatListingChangesDetails(timeline, now)),
     DATA_NOTICE: escapeHtml(values.notice),
     META_TITLE: escapeHtml(values.title),
@@ -233,6 +248,7 @@ async function main() {
       data: { type: "string" },
       incidents: { type: "string" },
       "incident-daily": { type: "string" },
+      "incident-changes": { type: "string" },
       weather: { type: "string" },
       out: { type: "string" },
       "site-url": { type: "string" },
@@ -243,6 +259,7 @@ async function main() {
   let data;
   let incidents = null;
   let incidentDaily = null;
+  let incidentChanges = null;
   if (values.data) {
     data = JSON.parse(await readFile(resolve(values.data), "utf8"));
   } else if (values.fetch) {
@@ -254,6 +271,11 @@ async function main() {
   }
   if (values.incidents) {
     incidents = JSON.parse(await readFile(resolve(values.incidents), "utf8"));
+  }
+  if (values["incident-changes"]) {
+    incidentChanges = JSON.parse(await readFile(resolve(values["incident-changes"]), "utf8"));
+  } else if (values.fetch && !values.data) {
+    incidentChanges = await fetchIncidentChanges(process.env.COUNTER_TIMELINE_URL, process.env.COUNTER_API_KEY, incidents);
   }
   if (values["incident-daily"]) {
     incidentDaily = JSON.parse(await readFile(resolve(values["incident-daily"]), "utf8"));
@@ -267,6 +289,7 @@ async function main() {
     data,
     incidents,
     incidentDaily,
+    incidentChanges,
     weather,
     fetchWeatherHistory: Boolean(values.fetch && !values.data && !values.weather),
     outDirectory: values.out ? resolve(values.out) : undefined,

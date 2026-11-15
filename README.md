@@ -74,7 +74,9 @@ incident pages and reuses the current capture for the final day. Missing detaile
 captures remain visible gaps. The public `incident-daily.json` file and the
 initial incident HTML contain these observations without credentials. Use
 `--incident-daily test/fixtures/incident-daily.json` to supply offline history
-with a custom fixture build. See
+with a custom fixture build. Add
+`--incident-changes test/fixtures/incident-changes.json` for observed additions
+and removals across retained captures. See
 [daily incident operations](docs/operations.md#daily-incident-history) for request
 bounds and failure handling.
 

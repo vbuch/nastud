@@ -1,0 +1,39 @@
+{
+  "sourceType": "toplo-bg",
+  "locality": "bg.sofia",
+  "sourceUrl": "https://toplo.bg/accidents-and-maintenance",
+  "date": "2026-11-11",
+  "baselineDate": "2026-11-10",
+  "baseline": {
+    "count": 2,
+    "observedAt": "2026-11-10T19:35:00Z"
+  },
+  "end": {
+    "count": 3,
+    "observedAt": "2026-11-11T15:00:00.000Z"
+  },
+  "netChange": 1,
+  "totals": {
+    "added": 4,
+    "removed": 3
+  },
+  "coverage": {
+    "status": "observed",
+    "reasons": [],
+    "retainedCaptureCount": 5,
+    "detailedCaptureCount": 5,
+    "gapThresholdMinutes": 45,
+    "gaps": [
+      {
+        "fromObservedAt": "2026-11-10T19:35:00Z",
+        "toObservedAt": "2026-11-11T05:00:00Z",
+        "minutes": 565
+      }
+    ],
+    "failedChecks": "not_recorded",
+    "continuity": "unknown",
+    "latestObservedAt": null,
+    "stale": null,
+    "staleAfterMinutes": 60
+  }
+}
