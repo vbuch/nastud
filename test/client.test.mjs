@@ -11,6 +11,7 @@ import {
   getTimelinePoints,
   getTimelineRange,
   getWeatherPoints,
+  layoutMilestoneLabels,
   makeTemperatureAxis,
   makeTimelinePath,
   startCounter,
@@ -169,6 +170,72 @@ test("includes the heating milestone when the current observation reaches its So
 
   assert.equal(points[1].date, "2026-10-29");
   assert.equal(getTimelineMilestones(points, new Date("2026-10-28T22:20:00Z"))[0].date, points[1].date);
+});
+
+test("marks the new pressure-zone data on the announcement date with the requested Facebook source", () => {
+  const now = new Date("2026-12-04T12:00:00Z");
+  const before = getTimelineMilestones([{ date: "2026-12-02" }], now);
+  assert.deepEqual(before.map((milestone) => {
+    return milestone.date;
+  }), ["2026-10-29"]);
+
+  const points = getTimelinePoints({
+    daily: [{ date: "2026-12-02", count: 53, observedAt: "2026-12-02T15:01:43Z" }],
+    current: { count: 60, observedAt: "2026-12-02T22:07:00Z" },
+  });
+  const milestones = getTimelineMilestones(points, now);
+  assert.equal(points.at(-1).date, "2026-12-03");
+  assert.deepEqual(milestones.map((milestone) => {
+    return milestone.date;
+  }), ["2026-10-29", "2026-12-03"]);
+  assert.deepEqual(milestones[1], {
+    date: "2026-12-03",
+    label: "Нови данни за топлоподаването",
+    description: "Топлофикация обявява зони без топлоподаване и с нарушено топлоподаване поради недостатъчно налягане.",
+    sourceUrl: "https://www.facebook.com/www.toplo.bg/posts/pfbid026ye5YqP47gwLbD2D7ZDHNqG3CZK3LmQB7A7kUceDW5pvmxTZjGZegCxnNVpjpRVEl",
+    announcedOn: "2026-12-03",
+  });
+});
+
+test("keeps missing observations unknown around the pressure-zone announcement", () => {
+  const points = getTimelinePoints({
+    daily: [
+      { date: "2026-12-02", count: 53, observedAt: "2026-12-02T15:01:43Z" },
+      { date: "2026-12-04", count: 60, observedAt: "2026-12-04T15:01:43Z" },
+    ],
+    current: null,
+  });
+  const original = structuredClone(points);
+
+  assert.equal(getTimelineMilestones(points, new Date("2026-12-04T20:00:00Z")).length, 2);
+  assert.deepEqual(points, original);
+  assert.equal(getDailyChange(points, "2026-12-04"), null);
+});
+
+test("keeps distant timeline labels on the same row at desktop width", () => {
+  const { positions, plotTop } = layoutMilestoneLabels([
+    { x: 34, width: 280, height: 20 },
+    { x: 1100, width: 260, height: 20 },
+  ], 1200);
+
+  assert.equal(positions[0].top, positions[1].top);
+  assert.ok(positions[0].left + positions[0].width < positions[1].left);
+  assert.ok(positions[1].left + positions[1].width <= 1194);
+  assert.ok(plotTop > positions[0].top + positions[0].height);
+});
+
+test("stacks overlapping timeline labels within a 320px chart and reserves the plot below them", () => {
+  const { positions, plotTop } = layoutMilestoneLabels([
+    { x: 34, width: 280, height: 36 },
+    { x: 290, width: 250, height: 36 },
+  ], 320);
+
+  assert.ok(positions[1].top >= positions[0].top + positions[0].height);
+  for (const position of positions) {
+    assert.ok(position.left >= 6);
+    assert.ok(position.left + position.width <= 314);
+    assert.ok(plotTop > position.top + position.height);
+  }
 });
 
 test("starts one calendar month ago until the heating milestone is farther away", () => {

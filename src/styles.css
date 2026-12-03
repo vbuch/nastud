@@ -82,6 +82,9 @@
     line-height: 1.3;
     font-weight: 400;
   }
+  #counter-app #observed-label {
+    display: inline-block;
+  }
   #counter-app .st-number {
     margin-block: 4px 0;
     font-size: clamp(76px, 18svh, 180px);

@@ -7,8 +7,8 @@ deadline extensions.
 
 ## Counter and observation time
 
-- Count all listed accidents and repairs, including records with unusable map geometry or a completion estimate that has passed.
-- Make “Аварии и ремонти” in the heading open the full incident dialog. Style it as the existing underlined text and keep the observation time beside it.
+- Count all listed accidents, repairs, zones without heat supply and zones with disrupted heat supply, including records with unusable map geometry or a completion estimate that has passed.
+- Make “Аварии, ремонти и зони” in the heading open the full incident dialog. Style it as the existing underlined text and keep the observation time beside it.
 - Show a prominent count and the source-check time in `Europe/Sofia`.
 - Always include the calendar date, including today: “към 00:07 на 10 ноември”. Include the year when needed to distinguish an older observation.
 - A verified count of zero displays `0`. With no current observation, display an unavailable state instead of a false zero.
@@ -30,7 +30,7 @@ deadline extensions.
 - Make the breakdown a keyboard-accessible disclosure with both actual endpoint dates and times, number of detailed checks, repeated-appearance semantics, observed gap intervals and provider staleness when reported. Explain the usual 30-minute schedule from 07:00 through 22:30, that changes between checks may be missed, that continuity is unknown and that listing removal does not confirm restored service. Escape closes it and keeps focus on its summary. Keep it compact at desktop, phone and landscape sizes, with keyboard scrolling for long explanations.
 - When the provider returns unavailable totals, show “Няма данни за добавени и премахнати” and explain missing endpoints, missing incident details, an exceeded capture limit or missing history. Keep provider coverage in public data. Omit the breakdown when no changes response is supplied.
 - A missing historical date remains unknown. The website does not maintain or backfill its own source history.
-- Use the legend labels “Аварии и ремонти” and “Температура”, with the selected day's date and values. Omit the extra chart heading, scale-direction wording and repeated date-range caption. The date axis shows the period.
+- Use the legend labels “Аварии, ремонти и зони” and “Температура”, with the selected day's date and values. Omit the extra chart heading, scale-direction wording and repeated date-range caption. The date axis shows the period.
 - Give the graph most of the timeline space. Use a compact readout with the incident count at the left, temperature at the right and date between them. On phones and short landscape screens, center the date above the values and show the count's “бр.” unit with the line swatches. Keep full metric labels accessible. Use modest value sizes, matching the line colors, and only the arrow and amount for daily change. Keep the readout height stable when values are missing.
 - Beside the selected incident count, show the change from the previous calendar day as `↑ 2`, `↓ 2` or `→ 0`. Compare against that day's closing count using the supplied observations, including a preceding day outside the displayed period. Omit the change when the preceding calendar day is missing. Describe the direction and amount in the chart's accessible label.
 
@@ -39,6 +39,12 @@ deadline extensions.
 - Mark 29 October 2026 as the start of the phased heating rollout for the 2026/2027 season in Sofia. Use the event date from [Toplofikatsia Sofia's announcement](https://toplo.bg/heating_season2627), published on 28 October 2026.
 - Show a compact chart annotation with the date, a Bulgarian label describing the phased start and a link to the announcement. Keep it readable and accessible by keyboard on desktop and phones.
 - Position the marker by its Sofia calendar date within the displayed period. Keep it visible when available incident observations start after 29 October 2026. A missing observation on the milestone date remains unknown.
+
+### Pressure zone announcement
+
+- Mark 3 December 2026 with “Нови данни за топлоподаването”, linking to [Toplofikatsia Sofia's Facebook announcement](https://www.facebook.com/www.toplo.bg/posts/pfbid026ye5YqP47gwLbD2D7ZDHNqG3CZK3LmQB7A7kUceDW5pvmxTZjGZegCxnNVpjpRVEl). The date and category names are also confirmed by the [official website announcement](https://toplo.bg/new_funct).
+- The marker identifies the announcement date. Each zone first contributes to the count when it appears in a complete provider capture. Preserve older counts as recorded and keep missing days unknown.
+- Use the same accessible source links and date positioning as the heating milestone. Keep multiple annotations readable at desktop width, 320px portrait and phone landscape.
 
 ### Outside temperature
 
@@ -49,19 +55,19 @@ deadline extensions.
 - Use the same displayed date range for incidents and temperatures, and preserve incident gaps. Selecting a day shows its incident count and temperature, or a clear missing-temperature label. Support the same pointer, touch and keyboard controls for both series.
 - Add Open-Meteo and a CC BY 4.0 licence link to the bottom credit alongside OboApp. Selecting Open-Meteo opens a small disclosure about daily averages, the ECMWF IFS model and a provider link. A hover hint points to these details. Support touch and keyboard activation; Escape closes the details and keeps focus on the label.
 - A weather request failure leaves the incident chart available. Explain unavailability in the footer details and keep missing values explicit when selecting a chart day. Browser refreshes read only the site's bundled public timeline JSON.
-- The overlay supports visual comparison of listed accidents and repairs with temperature. The count includes active listed records, so this view does not establish the number of new incidents or a causal relationship.
+- The overlay supports visual comparison of all listed accidents, repairs and heat supply zones with temperature. The count includes active listed records, so this view does not establish the number of new incidents or a causal relationship.
 
 ## Full incident list
 
-- Keep the compact main view and open the full list from “Аварии и ремонти” in the heading. Keep the heading text stable after data refreshes. Include the Toplo source link in the dialog and the no-JavaScript fallback.
+- Keep the compact main view and open the full list from “Аварии, ремонти и зони” in the heading. Keep the heading text stable after data refreshes. Include the Toplo source link in the dialog and the no-JavaScript fallback.
 - Use a native dialog with its own scrolling content, a visible close button and a source-check timestamp.
 - Include every record from the validated incident snapshot. Show the total and visible count.
-- Offer filters for all entries, accidents only and repairs only.
+- Offer filters for all entries and each of the four categories: accidents, repairs, zones with disrupted heat supply and zones without heat supply. Count each category explicitly in the list summary.
 - Offer four sorts: oldest reported start, largest net deadline extension, newest reported start and earliest current estimate. Default to oldest reported start.
 - Sort missing comparison values after known values. Retain negative deadline changes as earlier corrections.
 - Use stable secondary ordering for records with equal sort values.
 - Number visible records from 1 in the selected sort and filter. Explain that these numbers follow the displayed list. Link each record's title and detail action to its own shareable page.
-- Each record shows its name, affected addresses, accident or repair type, reported age, reported start, current estimate, first recorded estimate and first capture date when available.
+- Each record shows its name, affected addresses, category, reported age, reported start, current estimate, first recorded estimate and first capture date when available. Name zone categories as “Зона с нарушено топлоподаване” and “Зона без топлоподаване” in the list, detail page and sharing images.
 - Label missing dates and baselines clearly. Do not manufacture estimates.
 - Calculate age in calendar days relative to the snapshot's Sofia date. Display “От посоченото начало: 1 ден” or the plural day count. Use “Началото е в деня на проверката.” for the same calendar day and “Посоченото начало е след датата на проверката.” for a future start. Keep the underlying future age at zero, and omit the age when the start is unknown. Explain the reference date once in the dialog.
 - Display source incident dates as source calendar dates. Their displayed clock values and `Z` suffix have unresolved timezone semantics, so the interface does not promise precise elapsed hours.
@@ -77,13 +83,13 @@ deadline extensions.
 
 - Give each current incident a static page at `incident/{encoded-id}/`, using URL-safe base64 of its UTF-8 stable `id`. Changes to `accidentId`, sort or filters do not change its link.
 - Lead with the incident name, type and affected addresses. Show the original source-check timestamp as “Последна проверка”. Put the announced deadline and days remaining or overdue first in the summary.
-- Show position and total as a smaller secondary card across all current accidents and repairs, sorted by oldest reported start with the same stable tie ordering as the list. Use the plain label “Място в списъка”, explain the date ordering and state that the repair order is unknown.
+- Show position and total as a smaller secondary card across the complete current listing of all four categories, sorted by oldest reported start with the same stable tie ordering as the list. Use the plain label “Място в списъка”, explain the date ordering and state that the repair order is unknown.
 - Keep this comparable position independent of the list's selected sort and type filter. A missing incident has no current position.
 - Show the signed calendar days from the source-check date in Sofia to the current estimate's source calendar date. A passed estimate is overdue; an unknown estimate stays unknown.
 - Under “Как се промени срокът”, compare the first and latest checks in two readable cards. Each card separates the check date from the announced deadline and describes days remaining or overdue in ordinary Bulgarian. Show the net difference from the first captured estimate above the cards. Stack cards on narrow screens.
 - Keep the first-versus-current cards separate from the daily history. Explain that the daily samples can omit changes made within a day. When only the current check is known, say so.
 - Use the latest 14 Sofia calendar days as the daily history window, ending on the current listing's observation date. Reuse that current capture for the final day and use OboApp's last complete capture from each preceding day. Start each incident's chronological table at the first available daily capture in that window that contains its stable ID. Under “Промени по дни”, retain this first row and then show changes in listing state, position, complete-list total or announced deadline's source calendar date. A later check time and the natural days-remaining countdown do not add rows.
-- For each displayed day, show its actual source-check timestamp, the incident's position and complete-list total, announced deadline and signed calendar days remaining when known. Calculate positions across all accidents and repairs with the same oldest-first ordering and tie rules as the current summary.
+- For each displayed day, show its actual source-check timestamp, the incident's position and complete-list total, announced deadline and signed calendar days remaining when known. Calculate positions across the complete listing of all four categories with the same oldest-first ordering and tie rules as the current summary.
 - After the first appearance, distinguish an unavailable daily capture, an incident absent from a complete capture, a verified empty listing and a listed incident with no estimate. Summarize repeated unchanged unavailable or absent days as a date range. Listing absence does not confirm restoration of service.
 - Compare the current capture with the preceding Sofia calendar day only when the incident is present in both. Use the full daily samples for this comparison, including samples omitted from the change table. Compare positions when known and deadlines only when both estimates are known. Name both dates explicitly, including for older observations.
 - Label the coverage period and daily sampling clearly. The period runs from the first displayed appearance through the current observation date even when the latest change row is older. Keep first-record baselines outside the table unless a complete dated capture actually supplies that row. An earlier `firstObservedAt` does not add leading empty rows. Aggregate counts and first-record fields do not fill detailed-history gaps.
@@ -103,6 +109,8 @@ deadline extensions.
 - Require the declared incident count to match the complete list and require unique identities within a capture.
 - Use `id`, derived from Toplo's `ContentItemId`, for stable record identity. `accidentId` is a within-capture listing identity and can change between reads.
 - Keep unknown estimates and first observations as null values. Never convert missing data into a false zero.
+- Accept the four documented record types and reject unsupported types. Pressure zones retain a missing restoration estimate as unknown.
+- Preserve historical counts as recorded when the provider adds zone categories. Additions and removals continue to describe changes in listing membership, including newly supported categories.
 - A failed API read or invalid build input stops publication, preserving the previous successful release. The documented missing-history response for a dated listing produces an unknown day; other request failures stop publication.
 - Browser refresh failures preserve the last valid records and their timestamp. Do not replace a newer incident observation with an older one.
 - Refresh the counter data while the page is visible. Refresh incident data when the list opens and while it remains open.

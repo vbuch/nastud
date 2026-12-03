@@ -2,6 +2,7 @@ import { formatObservedLabel, getSofiaDateKey } from "./app.js";
 import { getIncidentPath } from "./incident-history.js";
 import { getIncidentDetailView } from "./incident-view.js";
 import { normalizeIncidentDailyHistory } from "./incident-daily.js";
+import { formatIncidentTypeCounts, getIncidentTypeLabel, isIncidentType } from "./incident-types.js";
 
 const SOURCE_URL = "https://toplo.bg/accidents-and-maintenance";
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
@@ -63,7 +64,7 @@ export function normalizeIncidents(input) {
   const ids = new Set();
   const accidentIds = new Set();
   const incidents = input.incidents.map((value) => {
-    if (!isRecord(value) || !["accident", "repair"].includes(value.type) || !Number.isSafeInteger(value.status)) {
+    if (!isRecord(value) || !isIncidentType(value.type) || !Number.isSafeInteger(value.status)) {
       throw new Error("Invalid Toplo incident");
     }
     const id = requiredText(value.id, "identity");
@@ -238,7 +239,7 @@ function renderIncident(incident, observedAt, position) {
   titleLink.dataset.action = "heading";
   heading.append(titleLink);
   header.append(heading);
-  header.append(element("span", "st-incident-type", incident.type === "accident" ? "Авария" : "Ремонт"));
+  header.append(element("span", "st-incident-type", getIncidentTypeLabel(incident.type)));
   item.append(header);
   if (incident.addresses.trim()) {
     item.append(element("p", "st-incident-addresses", incident.addresses));
@@ -592,15 +593,11 @@ export function startIncidents() {
         sortSelect.focus({ preventScroll: true });
       }
     }
-    const accidents = snapshot.incidents.filter((incident) => {
-      return incident.type === "accident";
-    }).length;
-    const repairs = snapshot.count - accidents;
-    summary.textContent = "Показани: " + incidents.length + " от " + snapshot.count + ". Общо " + accidents + " аварии и " + repairs + " ремонта.";
+    summary.textContent = "Показани: " + incidents.length + " от " + snapshot.count + ". Общо: " + formatIncidentTypeCounts(snapshot.incidents) + ".";
     observed.textContent = "Данни " + formatObservedLabel(snapshot.observedAt) + ".";
     observed.dateTime = snapshot.observedAt;
     empty.hidden = incidents.length > 0;
-    empty.textContent = snapshot.count === 0 ? "Няма обявени аварии и ремонти при тази проверка." : "Няма записи от избрания вид.";
+    empty.textContent = snapshot.count === 0 ? "Няма обявени аварии, ремонти и зони при тази проверка." : "Няма записи от избрания вид.";
     updateNotice();
   }
 

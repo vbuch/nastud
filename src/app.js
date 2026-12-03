@@ -12,6 +12,13 @@ const TIMELINE_MILESTONES = [
     sourceUrl: "https://toplo.bg/heating_season2627",
     announcedOn: "2026-10-28",
   },
+  {
+    date: "2026-12-03",
+    label: "Нови данни за топлоподаването",
+    description: "Топлофикация обявява зони без топлоподаване и с нарушено топлоподаване поради недостатъчно налягане.",
+    sourceUrl: "https://www.facebook.com/www.toplo.bg/posts/pfbid026ye5YqP47gwLbD2D7ZDHNqG3CZK3LmQB7A7kUceDW5pvmxTZjGZegCxnNVpjpRVEl",
+    announcedOn: "2026-12-03",
+  },
 ];
 
 const dayPartsFormatter = new Intl.DateTimeFormat("en", {
@@ -283,6 +290,35 @@ export function getTimelineMilestones(points, now = new Date()) {
   });
 }
 
+export function layoutMilestoneLabels(labels, width) {
+  const rows = [];
+  const positions = labels.map((label) => {
+    const left = Math.max(6, Math.min(label.x, width - label.width - 6));
+    let row = rows.find((candidate) => {
+      return candidate.labels.every((placed) => {
+        return left + label.width + 12 <= placed.left
+          || placed.left + placed.width + 12 <= left;
+      });
+    });
+    if (!row) {
+      row = { labels: [], height: 0 };
+      rows.push(row);
+    }
+    const position = { left, width: label.width, height: label.height, top: 0 };
+    row.labels.push(position);
+    row.height = Math.max(row.height, label.height);
+    return position;
+  });
+  let nextTop = 0;
+  for (const row of rows) {
+    for (const position of row.labels) {
+      position.top = nextTop;
+    }
+    nextTop += row.height + 6;
+  }
+  return { positions, plotTop: Math.max(15, nextTop + 4) };
+}
+
 export function getDailyChange(points, date) {
   const previousDate = new Date(Date.parse(date + "T12:00:00Z") - DAY_MILLISECONDS)
     .toISOString().slice(0, 10);
@@ -473,7 +509,7 @@ export function startCounter() {
         : " С " + Math.abs(change) + " " + (change > 0 ? "повече" : "по-малко") + " от предходния ден.";
     }
     const temperatureDescription = data.weather ? " Средна температура в София: " + formatTemperature(temperature) + "." : "";
-    chartButton.setAttribute("aria-label", day + time + ": " + point.count + " аварии и ремонти." + changeDescription + temperatureDescription + " Използвай стрелките за друг ден.");
+    chartButton.setAttribute("aria-label", day + time + ": " + point.count + " аварии, ремонти и зони." + changeDescription + temperatureDescription + " Използвай стрелките за друг ден.");
   }
 
   function drawTimeline() {
@@ -504,23 +540,21 @@ export function startCounter() {
       : "В момента няма температури за показания период.";
 
     if (visiblePoints.length === 0) {
+      chart.style.minHeight = "";
       svg.setAttribute("aria-label", "Няма налични данни за графиката");
       return;
     }
 
     const width = Math.max(240, chart.clientWidth);
-    const height = Math.max(72, chart.clientHeight);
     const axis = makeYAxis(visiblePoints);
     const left = Math.max(34, String(axis.high).length * 7 + 12);
     const right = temperatureAxis ? 49 : 14;
-    const bottom = height - 29;
     const plotWidth = Math.max(60, width - left - right);
     const firstTime = Date.parse(range.start + "T12:00:00Z");
     const lastTime = Date.parse(range.end + "T12:00:00Z");
     const timeSpan = lastTime - firstTime;
     let focusedMilestone = null;
-    let top = 15;
-    for (const milestone of milestones) {
+    const markerLabels = milestones.map((milestone) => {
       const timestamp = Date.parse(milestone.date + "T12:00:00Z");
       const x = timeSpan === 0 ? left + plotWidth / 2 : left + (timestamp - firstTime) / timeSpan * plotWidth;
       const link = document.createElement("a");
@@ -530,29 +564,43 @@ export function startCounter() {
       link.rel = "noopener noreferrer";
       link.textContent = formatCalendarDate(milestone.date) + " · " + milestone.label;
       link.title = "Съобщение на Топлофикация от " + formatCalendarDate(milestone.announcedOn);
+      if (milestone.description) {
+        link.title += ". " + milestone.description;
+        link.setAttribute("aria-label", link.textContent + ". " + milestone.description);
+      }
       milestoneLabels.append(link);
       if (link.href === focusedSource) {
         focusedMilestone = link;
       }
-      link.style.left = Math.max(6, Math.min(x, width - link.offsetWidth - 6)) + "px";
-      top = Math.max(top, link.offsetHeight + 10);
+      return { link, x, width: link.offsetWidth, height: link.offsetHeight };
+    });
+    const layout = layoutMilestoneLabels(markerLabels, width);
+    const top = layout.plotTop;
+    chart.style.minHeight = milestones.length > 0 ? Math.max(96, top + 72) + "px" : "";
+    const height = Math.max(72, chart.clientHeight);
+    const bottom = height - 29;
+    for (const [index, label] of markerLabels.entries()) {
+      const position = layout.positions[index];
+      label.link.style.left = position.left + "px";
+      label.link.style.top = position.top + "px";
       svg.append(svgElement("line", {
         class: "st-chart-milestone-line",
-        x1: x,
-        x2: x,
-        y1: link.offsetHeight + 4,
+        x1: label.x,
+        x2: label.x,
+        y1: top - 3,
         y2: bottom,
       }));
       svg.append(svgElement("path", {
         class: "st-chart-milestone-cap",
-        d: "M" + x + "," + (top - 3) + " l4,4 l-4,4 l-4,-4 Z",
+        d: "M" + label.x + "," + (top - 3) + " l4,4 l-4,4 l-4,-4 Z",
       }));
     }
     svg.setAttribute("viewBox", "0 0 " + width + " " + height);
     const milestoneDescription = milestones.map((milestone) => {
-      return " " + formatCalendarDate(milestone.date) + ": " + milestone.label + ".";
+      return " " + formatCalendarDate(milestone.date) + ": " + milestone.label + "."
+        + (milestone.description ? " " + milestone.description : "");
     }).join("");
-    svg.setAttribute("aria-label", "Брой аварии и ремонти" + (temperatureAxis ? " и средна температура в София" : "") + " от " + formatCalendarDate(range.start) + " до " + formatCalendarDate(range.end) + "." + milestoneDescription);
+    svg.setAttribute("aria-label", "Брой аварии, ремонти и зони" + (temperatureAxis ? " и средна температура в София" : "") + " от " + formatCalendarDate(range.start) + " до " + formatCalendarDate(range.end) + "." + milestoneDescription);
 
     const visibleTicks = axis.ticks.filter((tick, index) => {
       if (height >= 180) {

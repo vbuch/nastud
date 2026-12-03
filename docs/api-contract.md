@@ -104,7 +104,7 @@ The incident response supplies:
 
 - `sourceType`, `locality` and `sourceUrl`.
 - `observedAt`: UTC time of the successful complete source check.
-- `count`: the number of all listed accidents and repairs.
+- `count`: the number of all listed accidents, repairs and heat supply pressure zones.
 - `incidents`: a complete array matching that count.
 
 Each incident supplies:
@@ -114,7 +114,7 @@ Each incident supplies:
 | `id` | Stable Toplo `ContentItemId`, used for record identity |
 | `accidentId` | Visible listing identity, which can change between captures |
 | `name`, `addresses` | Source text rendered safely as text |
-| `type` | `accident` or `repair` |
+| `type` | `accident`, `repair`, `disrupted-heat-supply-zone` or `no-heat-supply-zone` |
 | `status` | The source's numeric status |
 | `reportedStart` | Reported source start, or null |
 | `estimatedEnd` | Current estimated completion, or null |
@@ -126,6 +126,14 @@ Each incident supplies:
 The build rejects a count mismatch, duplicate within-capture identities,
 unexpected types or invalid dates. A verified empty response is
 `count: 0` with `incidents: []`.
+
+`disrupted-heat-supply-zone` identifies a zone with disrupted heat supply.
+`no-heat-supply-zone` identifies a zone without heat supply. Both contribute one
+entry each to the complete count and retain a null completion estimate when
+the source supplies none. Current and dated listings use the same four types.
+Earlier counts remain as recorded. The first capture containing newly supported
+zone categories can increase counts and observed additions through broader
+listing coverage.
 
 First captured estimates may postdate the original announcement. Missing or
 invalid estimates remain unknown. Historical normalized records that replaced
@@ -161,8 +169,9 @@ fields, dated complete listing samples and aggregate daily counts. Aggregate
 counts do not identify which records were present or where an individual record
 appeared in earlier lists.
 
-Na Stud calculates an incident's canonical position across all current accidents
-and repairs. It sorts by `reportedStart`, oldest first, with unknown starts last.
+Na Stud calculates an incident's canonical position across the complete current
+listing of all four categories. It sorts by `reportedStart`, oldest first, with
+unknown starts last.
 Equal starts use the Bulgarian name ordering and then the stable `id` ordering
 from `sortIncidents`. The total is the complete listing count. This position is
 independent of the visitor's selected sort and type filter. It describes the
@@ -193,7 +202,7 @@ dates return `400`. The response has the same fields as the current listing and
 preserves the selected capture's actual `observedAt`, count and recorded incident
 fields. First-record baseline fields remain separate from that capture.
 
-Dated arrays are sorted by oldest `reportedStart` across both incident types,
+Dated arrays are sorted by oldest `reportedStart` across all four record types,
 missing starts last, then Bulgarian name using `Intl.Collator("bg")` with default
 options, then stable `id` in binary lexicographic order. Na Stud applies these
 same rules for current and daily positions. Unfiltered requests retain the

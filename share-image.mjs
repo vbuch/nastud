@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { escapeHtml, presentation } from "./data.mjs";
 import { formatObservedLabel, getTimelinePoints } from "./src/app.js";
 import { formatIncidentDate } from "./src/incidents.js";
+import { getIncidentTypeLabel } from "./src/incident-types.js";
 
 const fontPath = fileURLToPath(new URL("./assets/SofiaSans.ttf", import.meta.url));
 
@@ -39,7 +40,7 @@ export function renderShareImage(timeline, { width = 1200, height = 630, now = n
     <rect width="${width}" height="${height}" fill="#25282a"/>
     <rect x="0" y="0" width="${width}" height="12" fill="#802f2d"/>
     <g fill="#e7e2d7" font-family="Sofia Sans" text-anchor="middle">
-      <text x="${center}" y="${headlineY}" font-size="42">Аварии и ремонти</text>
+      <text x="${center}" y="${headlineY}" font-size="42">Аварии, ремонти и зони</text>
       <text x="${center}" y="${headlineY + 56}" font-size="27" fill="#b5afa5">${escapeHtml(content.observedLabel || "Топлофикация София")}</text>
       <text x="${center}" y="${numberY}" font-size="${numberSize}" font-weight="500">${escapeHtml(content.count)}</text>
       <text x="${center}" y="${numberY + 68}" font-size="30" fill="#dbb2ab">${escapeHtml(content.comparison)}</text>
@@ -89,7 +90,7 @@ export function renderIncidentShareImage(incident, snapshot, { position, width =
     <rect width="${width}" height="${height}" fill="#25282a"/>
     <rect x="0" y="0" width="${width}" height="12" fill="#802f2d"/>
     <g font-family="Sofia Sans">
-      <text x="80" y="${square ? 85 : 58}" font-size="24" fill="#b5afa5">${incident.type === "accident" ? "Авария" : "Ремонт"} · На студ</text>
+      <text x="80" y="${square ? 85 : 58}" font-size="24" fill="#b5afa5">${escapeHtml(getIncidentTypeLabel(incident.type))} · На студ</text>
       ${textLines(incident.name, { y: titleY, size: 48, limit: 39, maximumLines: 2 })}
       ${textLines(incident.addresses, { y: addressY, size: 31, limit: 63, maximumLines: 2, color: "#b5afa5" })}
       <text x="80" y="${positionY}" font-size="${square ? 108 : 76}" fill="#dbb2ab">№ ${position} от ${snapshot.count}</text>

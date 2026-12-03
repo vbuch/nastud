@@ -1,10 +1,11 @@
 # На студ
 
-[nastud.site](https://nastud.site/) shows the accidents and repairs currently
-listed by Toplofikatsia Sofia. It combines a large counter, daily history, a
-sortable incident list and an interactive road with manhole covers. The timeline
-also compares incident counts with Sofia's daily mean temperature from
-Open-Meteo's ECMWF IFS history.
+[nastud.site](https://nastud.site/) shows the accidents, repairs and heat supply
+pressure zones currently listed by Toplofikatsia Sofia. Zones identify areas
+without heat supply or with disrupted heat supply. The site combines a large
+counter, daily history, a sortable incident list and an interactive road with
+manhole covers. The timeline also compares incident counts with Sofia's daily
+mean temperature from Open-Meteo's ECMWF IFS history.
 
 Each current incident has a shareable page with its position, announced deadline
 and a table of daily changes from the latest 14 Sofia calendar days.

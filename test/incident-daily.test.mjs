@@ -74,6 +74,44 @@ test("preserves published gaps and verified emptiness while omitting rows before
   assert.deepEqual(getIncidentDailyRows(normalized, present, "unknown-id"), []);
 });
 
+test("keeps pressure zones in complete daily captures and canonical positions", () => {
+  const incidents = [
+    ...fixture.incidents,
+    ...["disrupted-heat-supply-zone", "no-heat-supply-zone"].map((type, index) => {
+      return {
+        ...fixture.incidents[0],
+        id: type,
+        accidentId: type,
+        type,
+        reportedStart: "2026-11-0" + (8 + index) + "T12:00:00Z",
+        estimatedEnd: null,
+        firstEstimatedEnd: null,
+      };
+    }),
+  ];
+  const previous = capture("2026-11-10", incidents);
+  const current = capture("2026-11-11", incidents);
+  const normalized = history([
+    { date: "2026-11-10", snapshot: previous },
+    { date: "2026-11-11", snapshot: current },
+  ]);
+
+  for (const [type, position] of [
+    ["disrupted-heat-supply-zone", 2],
+    ["no-heat-supply-zone", 3],
+  ]) {
+    const rows = getIncidentDailyRows(normalized, current, type);
+
+    assert.equal(normalized.daily[0].snapshot.count, 5);
+    assert.equal(rows.length, 2);
+    assert.equal(rows[0].position, position);
+    assert.equal(rows[0].total, 5);
+    assert.equal(rows[0].estimatedEnd, null);
+    assert.equal(rows[0].remainingDays, null);
+    assert.equal(getIncidentDailyComparison(normalized, current, type).deadlineChangeDays, null);
+  }
+});
+
 test("rejects malformed or incomplete date periods instead of manufacturing gaps", () => {
   const valid = history([
     { date: "2026-11-10", snapshot: null },

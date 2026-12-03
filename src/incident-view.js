@@ -2,6 +2,7 @@ import { formatIncidentDate, getEstimateExtensionDays, hasChangedStart } from ".
 import { getIncidentPosition, getIncidentProgress, getRemainingDays } from "./incident-history.js";
 import { getSofiaDateKey } from "./app.js";
 import { getIncidentDailyChangeRows, getIncidentDailyComparison, getIncidentDailyRows } from "./incident-daily.js";
+import { getIncidentTypeLabel } from "./incident-types.js";
 
 const dailyDateFormatter = new Intl.DateTimeFormat("bg-BG", {
   timeZone: "UTC",
@@ -126,7 +127,7 @@ export function getIncidentDetailView(incident, snapshot, history = null) {
   const points = getIncidentProgress(incident, snapshot.observedAt);
   const daily = getIncidentDailyView(history, snapshot, incident.id);
   return {
-    type: incident.type === "accident" ? "Авария" : "Ремонт",
+    type: getIncidentTypeLabel(incident.type),
     addresses: incident.addresses,
     deadline: incident.estimatedEnd ? formatIncidentDate(incident.estimatedEnd) : "Няма обявен срок",
     remaining: remainingText(days),

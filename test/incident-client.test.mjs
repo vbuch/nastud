@@ -491,6 +491,55 @@ test("visible numbering follows the selected sort and filter while links keep th
   assert.equal(items[1].querySelector('[data-action="heading"]').href, "incident/b2xkZXN0/");
 });
 
+test("mixed listings show distinct zone labels and exact category totals under each filter", async (context) => {
+  const zones = [
+    ["disrupted-heat-supply-zone", "Зона с нарушено топлоподаване"],
+    ["no-heat-supply-zone", "Зона без топлоподаване"],
+  ];
+  const mixed = {
+    ...fixture,
+    count: fixture.count + zones.length,
+    incidents: [
+      ...fixture.incidents,
+      ...zones.map(([type]) => {
+        return {
+          ...fixture.incidents[0],
+          id: type,
+          accidentId: type,
+          name: type,
+          type,
+          estimatedEnd: null,
+          firstEstimatedEnd: null,
+        };
+      }),
+    ],
+  };
+  const { elements } = listHarness(context, async () => {
+    return Response.json(mixed);
+  });
+  elements.get("initial-incidents").textContent = JSON.stringify(mixed);
+
+  startIncidents();
+  await setImmediate();
+
+  const summary = elements.get("incidents-summary");
+  assert.equal(summary.textContent, "Показани: 5 от 5. Общо: 2 аварии · 1 ремонт · 1 зона с нарушено топлоподаване · 1 зона без топлоподаване.");
+  for (const [type, label] of zones) {
+    elements.get("incidents-type").value = type;
+    elements.get("incidents-type").listeners.get("change")();
+
+    const items = elements.get("incidents-list").children;
+    assert.equal(items.length, 1);
+    assert.equal(items[0].dataset.incidentId, type);
+    const badge = findNode(items[0], (node) => {
+      return node.className === "st-incident-type";
+    });
+    assert.equal(badge.textContent, label);
+    assert.match(items[0].textContent, /Няма обявен текущ срок за приключване/);
+    assert.match(summary.textContent, /^Показани: 1 от 5\. Общо: 2 аварии · 1 ремонт ·/);
+  }
+});
+
 test("returning from an incident page opens the complete list through its fragment link", async (context) => {
   const { elements } = listHarness(context, async () => {
     return Response.json(fixture);
