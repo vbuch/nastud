@@ -82,16 +82,28 @@ export function presentation(timeline, now = new Date()) {
   const current = timeline.current;
   if (!current) {
     return {
-      count: "?", observedLabel: "", currentDatetime: "", comparison: "",
-      notice: "Очакваме актуални данни.", title: "Аварии и ремонти на Топлофикация | На студ",
-      description: "Броят на авариите и ремонтите на Топлофикация София и как се променя през дните.",
+      count: "?",
+      observedLabel: "",
+      currentDatetime: "",
+      comparison: "",
+      notice: "Очакваме актуални данни.",
+      title: "Аварии, ремонти и зони на Топлофикация | На студ",
+      description: "Броят на авариите, ремонтите и зоните без или с нарушено топлоподаване на Топлофикация София и как се променя през дните.",
     };
   }
   const observedLabel = formatObservedLabel(current.observedAt, now);
   const comparison = formatComparisonText(timeline.comparison, current, now);
   return {
-    count: String(current.count), observedLabel, currentDatetime: current.observedAt, comparison, notice: "",
-    title: current.count + " аварии и ремонти на Топлофикация | На студ",
-    description: ["Топлофикация София: " + current.count + " аварии и ремонти " + observedLabel + ".", comparison, "Виж дневната история."].filter(Boolean).join(" "),
+    count: String(current.count),
+    observedLabel,
+    currentDatetime: current.observedAt,
+    comparison,
+    notice: "",
+    title: current.count + " аварии, ремонти и зони на Топлофикация | На студ",
+    description: [
+      "Топлофикация София: " + current.count + " аварии, ремонти и зони " + observedLabel + ".",
+      comparison,
+      "Виж дневната история.",
+    ].filter(Boolean).join(" "),
   };
 }

@@ -54,6 +54,49 @@ fixture. `pnpm build:fixture` includes this argument. The fixture has more
 transitions than endpoint differences to cover temporary records. Builds
 without this input omit the breakdown.
 
+## Pressure zone categories
+
+The complete count includes accidents, repairs, zones with disrupted heat supply
+and zones without heat supply. The supported API types are `accident`, `repair`,
+`disrupted-heat-supply-zone` and `no-heat-supply-zone`. Keep category totals,
+filters, detail labels and sharing images consistent. Missing zone restoration
+estimates remain unknown.
+
+Deploy consumer support before the provider starts saving these zone types.
+Accident-and-repair-only captures remain valid. This consumer update adds no
+API requests, required response fields, secrets or repository variables. Before
+the provider rollout, zone category totals remain zero and their filters return
+no records. The announcement marker appears when the latest observation reaches
+3 December 2026; older observations keep their original timestamps and counts.
+
+[OboApp PR #729](https://github.com/oboapp/oboapp/pull/729) adds the upstream
+crawler and shared schema support, which then reaches the deployed
+`vbuch/oboapp` provider. Its API and crawler must both use the expanded shared
+schema. A provider with an older API schema can reject captures saved by the
+updated crawler.
+
+After the provider rollout, run a current-data publication and verify all four
+categories in `incidents.json` and any dated captures containing zones. Check
+the counter, category totals, each type filter, zone detail pages and both
+sharing image sizes. Preserve the captures' actual observation timestamps.
+Historical counts stay as recorded. New zones contribute to additions and the
+complete-list total when they first enter provider captures.
+
+The timeline marks the 3 December 2026 announcement as “Нови данни за
+топлоподаването” and links to the [Facebook post](https://www.facebook.com/www.toplo.bg/posts/pfbid026ye5YqP47gwLbD2D7ZDHNqG3CZK3LmQB7A7kUceDW5pvmxTZjGZegCxnNVpjpRVEl).
+The [official website announcement](https://toplo.bg/new_funct) confirms the date
+and the names “Зони с нарушено топлоподаване” and “Зони без топлоподаване”. The
+announcement date is separate from the first provider capture that includes
+zones. Verify the marker's source link with a keyboard and check that all
+timeline annotations remain readable on desktop, 320px portrait and phone
+landscape. A missing observation on the announcement date stays unknown.
+
+Preview a mixed listing without API access:
+
+```sh
+node build.mjs --data test/fixtures/timeline.json --incidents test/fixtures/incidents-pressure-zones.json
+```
+
 ## Publication flow
 
 `.github/workflows/pages.yml` runs on main-branch pushes, manual dispatches and
@@ -236,7 +279,7 @@ width, 320px phone width and phone landscape.
 6. Follow the Pages workflow to a successful build and deployment.
 7. Check `https://nastud.site/`, `timeline.json`, `incidents.json` and `incident-daily.json`.
 8. Confirm that the displayed count equals the incident count and that the counter and list use the same original observation timestamp.
-9. Open the list from the “Аварии и ремонти” heading, change a sort and filter, and check the first result. Close with Escape and verify that focus returns to the heading. Check phone layout when the release changes layout.
+9. Open the list from the “Аварии, ремонти и зони” heading, change a sort and filter, and check the first result. Close with Escape and verify that focus returns to the heading. Check phone layout when the release changes layout.
 10. For sharing changes, verify initial-HTML metadata and that the landscape and square image URLs return valid PNGs.
 
 For incident wording changes, check a one-day age, an older record, a future

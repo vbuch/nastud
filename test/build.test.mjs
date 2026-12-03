@@ -10,6 +10,7 @@ import { getDailyHistoryDates } from "../src/incident-daily.js";
 
 const fixture = JSON.parse(await readFile(new URL("./fixtures/timeline.json", import.meta.url), "utf8"));
 const incidents = JSON.parse(await readFile(new URL("./fixtures/incidents.json", import.meta.url), "utf8"));
+const pressureZones = JSON.parse(await readFile(new URL("./fixtures/incidents-pressure-zones.json", import.meta.url), "utf8"));
 
 test("uses yesterday for today's snapshot and preserves explicit dates for an older snapshot", () => {
   const timeline = normalizeTimeline(fixture);
@@ -91,7 +92,9 @@ test("builds crawler-visible metadata and real landscape and square PNG cards", 
   const outDirectory = await mkdtemp(join(tmpdir(), "nastud-build-"));
   try {
     const { html, imageName } = await buildSite({ data: fixture, outDirectory, now: new Date("2026-11-09T20:40:00Z") });
-    assert.match(html, /99 аварии/);
+    assert.match(html, /99 аварии, ремонти и зони/);
+    assert.match(html, /property="og:title" content="Аварии, ремонти и зони на Топлофикация \| На студ"/);
+    assert.match(html, /property="og:description" content="Последният публикуван брой и дневната история на авариите, ремонтите и зоните без или с нарушено топлоподаване\. С данни от OboApp\."/);
     assert.match(html, /property="og:image"/);
     assert.match(html, new RegExp("https://nastud\\.site/" + imageName.replace(".", "\\.")));
     assert.match(html, /name="twitter:card" content="summary_large_image"/);
@@ -155,6 +158,48 @@ test("publishes the full listing and aligns the counter with its successful sour
     assert.ok(bootstrap);
     assert.equal(JSON.parse(bootstrap[1]).incidents[0].name, input.incidents[0].name);
     assert.equal(bootstrap[1].includes("<"), false);
+  } finally {
+    await rm(outDirectory, { recursive: true, force: true });
+  }
+});
+
+test("publishes a complete mixed listing with pressure zone pages and unknown estimates", async () => {
+  const outDirectory = await mkdtemp(join(tmpdir(), "nastud-zones-build-"));
+  try {
+    const { html, timeline } = await buildSite({ data: fixture, incidents: pressureZones, outDirectory });
+    const published = JSON.parse(await readFile(join(outDirectory, "incidents.json"), "utf8"));
+
+    assert.deepEqual(timeline.current, { count: pressureZones.count, observedAt: pressureZones.observedAt });
+    assert.deepEqual(published.incidents, pressureZones.incidents);
+    assert.match(html, /5 аварии, ремонти и зони/);
+    assert.match(html, /<option value="disrupted-heat-supply-zone">Зони с нарушено топлоподаване<\/option>/);
+    assert.match(html, /<option value="no-heat-supply-zone">Зони без топлоподаване<\/option>/);
+
+    const zoneLabels = new Map([
+      ["disrupted-heat-supply-zone", "Зона с нарушено топлоподаване"],
+      ["no-heat-supply-zone", "Зона без топлоподаване"],
+    ]);
+    const zones = published.incidents.filter((incident) => {
+      return zoneLabels.has(incident.type);
+    });
+    assert.deepEqual(zones.map((zone) => {
+      return zone.type;
+    }), [...zoneLabels.keys()]);
+    for (const zone of zones) {
+      assert.equal(zone.estimatedEnd, null);
+      assert.equal(zone.firstEstimatedEnd, null);
+      const path = getIncidentPath(zone.id);
+      const detail = await readFile(join(outDirectory, path, "index.html"), "utf8");
+      assert.ok(detail.includes(zoneLabels.get(zone.type)));
+      assert.match(detail, /Няма обявена дата за приключване/);
+      assert.match(detail, /от 5<\/span>/);
+      for (const [name, height] of [["share.png", 630], ["share-square.png", 1200]]) {
+        const png = await readFile(join(outDirectory, path, name));
+        assert.equal(png.subarray(1, 4).toString(), "PNG");
+        assert.equal(png.readUInt32BE(16), 1200);
+        assert.equal(png.readUInt32BE(20), height);
+      }
+    }
   } finally {
     await rm(outDirectory, { recursive: true, force: true });
   }

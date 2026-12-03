@@ -37,7 +37,7 @@
         <main class="st-content">
           <section class="st-counter" aria-labelledby="counter-heading">
             <div>
-              <h1 id="counter-heading"><button class="st-incidents-open" id="incidents-open" type="button" aria-haspopup="dialog" aria-controls="incidents-dialog" disabled>Аварии и ремонти</button> <time id="observed-label" datetime="{{CURRENT_DATETIME}}">{{OBSERVED_LABEL}}</time></h1>
+              <h1 id="counter-heading"><button class="st-incidents-open" id="incidents-open" type="button" aria-haspopup="dialog" aria-controls="incidents-dialog" disabled>Аварии, ремонти и зони</button> <time id="observed-label" datetime="{{CURRENT_DATETIME}}">{{OBSERVED_LABEL}}</time></h1>
               <p class="st-number" id="current-count">{{COUNT}}</p>
               <p class="st-comparison" id="comparison">{{COMPARISON}}</p>
               <details class="st-listing-changes" id="listing-changes" {{LISTING_CHANGES_HIDDEN}}>
@@ -48,7 +48,7 @@
               <noscript><p class="st-data-notice">За пълния списък отвори <a href="https://toplo.bg/accidents-and-maintenance">сайта на Топлофикация</a>.</p></noscript>
             </div>
           </section>
-          <section class="st-timeline" aria-label="Аварии и ремонти и температура по дни">
+          <section class="st-timeline" aria-label="Аварии, ремонти и зони и температура по дни">
             <div class="st-timeline-selected" id="timeline-selected" aria-live="polite" hidden>
               <div class="st-selection-date">
                 <time id="timeline-selected-date"></time>
@@ -56,7 +56,7 @@
               </div>
               <div class="st-selection-values">
                 <div class="st-selection-incidents">
-                  <span class="st-selection-label">Аварии и ремонти</span>
+                  <span class="st-selection-label">Аварии, ремонти и зони</span>
                   <div class="st-selection-number">
                     <strong id="timeline-selected-count"></strong>
                     <span class="st-selection-unit" aria-hidden="true">бр.</span>
@@ -72,7 +72,7 @@
               </div>
             </div>
             <div class="st-chart" id="timeline-chart">
-              <svg class="st-chart-svg" id="timeline-svg" role="img" aria-label="Брой аварии и ремонти по дни"></svg>
+              <svg class="st-chart-svg" id="timeline-svg" role="img" aria-label="Брой аварии, ремонти и зони по дни"></svg>
               <button class="st-chart-interaction" id="timeline-interaction" type="button" aria-label="Избери ден от графиката. Използвай стрелките наляво и надясно."><span class="st-sr-only">Избери ден от графиката</span></button>
               <div class="st-chart-milestones" id="timeline-milestones"></div>
               <p class="st-timeline-empty" id="timeline-empty">Историята ще се появи тук.</p>
@@ -110,7 +110,7 @@
       <dialog class="st-incidents-dialog" id="incidents-dialog" aria-labelledby="incidents-heading" aria-describedby="incidents-description">
         <div class="st-incidents-header">
           <div>
-            <h2 id="incidents-heading">Всички аварии и ремонти</h2>
+            <h2 id="incidents-heading">Всички аварии, ремонти и зони</h2>
             <time class="st-incidents-observed" id="incidents-observed"></time>
           </div>
           <button class="st-incidents-close" id="incidents-close" type="button" autofocus>Затвори</button>
@@ -128,9 +128,11 @@
             </label>
             <label for="incidents-type">Покажи
               <select id="incidents-type">
-                <option value="all">Аварии и ремонти</option>
+                <option value="all">Аварии, ремонти и зони</option>
                 <option value="accident">Само аварии</option>
                 <option value="repair">Само ремонти</option>
+                <option value="disrupted-heat-supply-zone">Зони с нарушено топлоподаване</option>
+                <option value="no-heat-supply-zone">Зони без топлоподаване</option>
               </select>
             </label>
           </div>

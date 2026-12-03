@@ -2,7 +2,7 @@
   "name": "nastud-counter",
   "version": "0.1.0",
   "private": true,
-  "description": "Toplo accident and maintenance count, daily timeline and steam toy",
+  "description": "Toplo incident and pressure zone count, daily timeline and steam toy",
   "scripts": {
     "build": "node build.mjs",
     "build:fixture": "node build.mjs --data test/fixtures/timeline.json --incidents test/fixtures/incidents.json --incident-daily test/fixtures/incident-daily.json --incident-changes test/fixtures/incident-changes.json",

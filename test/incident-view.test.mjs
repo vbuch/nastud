@@ -27,6 +27,21 @@ test("leads with a plain deadline summary and preserves the affected address and
   assert.deepEqual(view.position, { position: 1, total: 1 });
 });
 
+test("labels both pressure zones and retains their unknown completion dates", () => {
+  for (const [type, label] of [
+    ["disrupted-heat-supply-zone", "Зона с нарушено топлоподаване"],
+    ["no-heat-supply-zone", "Зона без топлоподаване"],
+  ]) {
+    const view = detailFor({ type, estimatedEnd: null, firstEstimatedEnd: null });
+
+    assert.equal(view.type, label);
+    assert.equal(view.deadline, "Няма обявен срок");
+    assert.equal(view.remaining, "Няма обявена дата за приключване.");
+    assert.equal(view.change, null);
+    assert.equal(view.overdue, false);
+  }
+});
+
 test("distinguishes a singular remaining day, a same-day deadline and an overdue deadline", () => {
   const cases = [
     ["2026-11-14T12:00:00Z", "Остава 1 ден.", false],

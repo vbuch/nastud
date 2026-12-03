@@ -24,6 +24,44 @@ test("accepts the full list and a verified empty list while rejecting incomplete
   assert.throws(() => normalizeIncidents({ ...fixture, sourceType: "other-source" }), /Invalid/);
 });
 
+test("accepts both pressure zone types in a complete listing without inventing estimates", () => {
+  const zones = ["disrupted-heat-supply-zone", "no-heat-supply-zone"].map((type) => {
+    return {
+      ...fixture.incidents[0],
+      id: type,
+      accidentId: type,
+      type,
+      estimatedEnd: null,
+      firstEstimatedEnd: null,
+    };
+  });
+  const normalized = normalizeIncidents({
+    ...fixture,
+    count: fixture.count + zones.length,
+    incidents: [...fixture.incidents, ...zones],
+  });
+
+  assert.equal(normalized.count, 5);
+  assert.equal(normalized.observedAt, fixture.observedAt);
+  assert.deepEqual(normalized.incidents.slice(-2).map((incident) => {
+    return [incident.type, incident.estimatedEnd, incident.firstEstimatedEnd];
+  }), [
+    ["disrupted-heat-supply-zone", null, null],
+    ["no-heat-supply-zone", null, null],
+  ]);
+});
+
+test("rejects unsupported incident types while accepting only exact type strings", () => {
+  for (const type of ["zone", "unknown", "toString", "__proto__", 2, null, ["repair"]]) {
+    assert.throws(() => {
+      normalizeIncidents({
+        ...fixture,
+        incidents: [{ ...fixture.incidents[0], type }, ...fixture.incidents.slice(1)],
+      });
+    }, /Invalid Toplo incident/);
+  }
+});
+
 test("rejects invalid dates and unzoned timestamps while preserving missing date values", () => {
   for (const value of ["2026-11-11T15:00:00", "2026-02-30T12:00:00Z", "bad-date"]) {
     const incidents = [{ ...fixture.incidents[0], reportedStart: value }];
