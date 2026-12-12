@@ -148,8 +148,9 @@ function reportReader(apiOrigin, fetchJson, source, dataset, stationWindow = fal
       }
       date = previousDate(date);
     }
+    // Newer dispatch repairs were read before the summary in descending date order.
     return [...records.values()].filter((row) => {
-      return membership.has(row.id) && row.reportDate > date && row.reportDate <= summary.reportDate;
+      return membership.has(row.id) && row.reportDate > date;
     });
   }
 
@@ -225,7 +226,7 @@ export async function fetchLatestMunicipalCapture(apiOrigin, fetchJson, dataset,
   return reader.capture((row) => row.itemKey === "summary", reportDate);
 }
 
-function latestMunicipalRepairs(rows, firstDay, lastDay) {
+function latestMunicipalRepairs(rows, firstDay) {
   if (!Array.isArray(rows)) {
     throw new Error("Invalid municipal repair rows");
   }
@@ -235,7 +236,6 @@ function latestMunicipalRepairs(rows, firstDay, lastDay) {
     const from = row.from == null ? null : validateHeatingDate(row.from);
     const reported = row.reported == null ? null : validateHeatingDate(row.reported);
     if (!["repaired", "restoredPlanned"].includes(row.kind) || (from && from > date)
-      || date > lastDay
       || (row.addresses != null
         && (!Array.isArray(row.addresses) || !row.addresses.every((address) => typeof address === "string" && address.trim())))) {
       throw new Error("Invalid municipal repair report");
@@ -276,7 +276,7 @@ export function normalizeStationHistory(value) {
     sourceReadAt: value.sourceReadAt == null ? null : validateHeatingTimestamp(value.sourceReadAt),
     sourceUrl: publisherUrl(value.sourceUrl, MUNICIPAL_SOURCE),
     daily,
-    repairs: latestMunicipalRepairs(value.repairs ?? [], firstDay, reportDate),
+    repairs: latestMunicipalRepairs(value.repairs ?? [], firstDay),
   };
 }
 

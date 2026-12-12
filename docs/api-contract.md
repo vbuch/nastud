@@ -309,7 +309,9 @@ Keep its original `without`, `outages`, `planned` and `pressure` values
 independently of incident listings. Preserve the publication's reporting day,
 source URL, `sourceReadAt` when supplied and actual archive `observedAt`.
 The municipal `repaired` and `restoredPlanned` rows report addresses and can
-include effective periods, later reporting dates and a station count. Toplo's
+include effective periods, later reporting dates and a station count. Their
+effective dates may follow the station totals' `asOf` date within the same
+capture. Toplo's
 slide summary supplies separate repair and restored-station counts for faults
 and planned repairs. Cite the article and the slide in the selected capture.
 A missing report or metric stays unknown. A publisher can report zero.

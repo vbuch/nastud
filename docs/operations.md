@@ -90,6 +90,8 @@ station report. The home chart consumes the same station history through
 a shared date, verify the listing count against the Toplo timeline and the
 station count against the heating page. At a gap, check that the other
 series stays visible. Compare the incident headline with its own listing snapshot.
+When a dispatch repair is newer than the station totals, verify its own date
+on the heating page and the last reported station date on the home chart.
 For a matched incident, check the municipal report date and the separate Toplo
 deadline. A difference between publishers is expected.
 
