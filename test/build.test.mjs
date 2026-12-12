@@ -26,7 +26,9 @@ test("the public timeline and bootstrap retain separate incident and station cou
     assert.deepEqual(JSON.parse(bootstrap[1]), published);
     assert.equal(published.daily.find((row) => row.date === day).count, 39);
     assert.equal(published.current.count, 39);
-    assert.deepEqual(published.stations.daily.find((row) => row.date === day), { date: day, without: 649 });
+    assert.deepEqual(published.stations.daily.find((row) => row.date === day), {
+      date: day, without: 649, pressure: 517, outages: 107, planned: 25,
+    });
     assert.deepEqual(published.stations, normalizeStationSeries(stationHistory));
     assert.ok(!Object.hasOwn(published.stations, "repairs"));
     assert.equal(published.stations.observedAt, stationHistory.observedAt);
@@ -43,15 +45,22 @@ test("the public timeline and bootstrap retain separate incident and station cou
 
 test("the municipal station series preserves missing days, unknown counts, and verified zeroes", async () => {
   const { stationHistory } = JSON.parse(await readFile(new URL("./fixtures/heating.json", import.meta.url), "utf8"));
-  const daily = [{ date: "2026-12-07", without: null }, { date: "2026-12-09", without: 0 }];
+  const daily = [
+    { date: "2026-12-07", without: null, pressure: 7, outages: null, planned: 0 },
+    { date: "2026-12-09", without: 0 },
+  ];
   const value = { ...stationHistory, daily, sourceReadAt: null };
-  assert.deepEqual(normalizeStationSeries(value).daily, daily);
+  assert.deepEqual(normalizeStationSeries(value).daily, [
+    daily[0],
+    { ...daily[1], pressure: null, outages: null, planned: null },
+  ]);
   assert.equal(normalizeStationSeries(value).sourceReadAt, null);
   assert.equal(normalizeTimeline({ ...fixture, stations: undefined }).stations, null);
   const invalidDaily = [
     [daily[1], daily[0]], [daily[0], daily[0]], [{ date: "2026-02-31", without: 0 }],
     [{ date: "2026-12-12", without: 0 }], [{ date: "2026-11-11", without: 0 }],
     [{ date: "2026-12-09", without: -1 }], [{ date: "2026-12-09", without: "4" }],
+    [{ ...daily[0], pressure: -1 }], [{ ...daily[0], outages: "7" }], [{ ...daily[0], planned: 2.5 }],
   ];
   for (const invalid of invalidDaily) {
     assert.throws(() => normalizeStationSeries({ ...value, daily: invalid }));
@@ -68,12 +77,21 @@ test("publishes independent station and incident totals and municipal details on
   const options = { outDirectory, data: fixture, incidents, incidentDaily: history, heating, siteUrl: "https://example.com/preview/" };
   try {
     const { html, timeline } = await buildSite(options);
-    assert.match(html, /href="\.\/heating\/"/);
+    assert.match(html, /href="\.\/kriza\/">Кризата с парното в София/);
     assert.equal(timeline.current.count, incidents.count);
     assert.equal(timeline.current.observedAt, incidents.observedAt);
-    const heatingPage = await readFile(join(outDirectory, "heating/index.html"), "utf8");
+    const heatingPage = await readFile(join(outDirectory, "kriza/index.html"), "utf8");
     assert.match(heatingPage, /class="station-count">649</);
-    assert.match(heatingPage, /rel="canonical" href="https:\/\/example\.com\/preview\/heating\/"/);
+    const crisisUrl = "https://example.com/preview/kriza/";
+    assert.ok(heatingPage.includes('<link rel="canonical" href="' + crisisUrl + '">'));
+    assert.ok(heatingPage.includes('<meta property="og:url" content="' + crisisUrl + '">'));
+    const previousPage = await readFile(join(outDirectory, "heating/index.html"), "utf8");
+    assert.match(previousPage, /http-equiv="refresh" content="0;\s*url=\.\.\/kriza\/"/i);
+    assert.match(previousPage, /<a href="\.\.\/kriza\/">[^<]+<\/a>/);
+    assert.ok(previousPage.includes('<link rel="canonical" href="' + crisisUrl + '">'));
+    const sitemap = await readFile(join(outDirectory, "sitemap.xml"), "utf8");
+    assert.ok(sitemap.includes("<loc>" + crisisUrl + "</loc>"));
+    assert.doesNotMatch(sitemap, /\/heating\/<\/loc>/);
     const matched = await readFile(join(outDirectory, getIncidentPath("repair"), "index.html"), "utf8");
     assert.match(matched, /<h2>Какво съобщава общината<\/h2>/);
     const unmatched = await readFile(join(outDirectory, getIncidentPath("oldest"), "index.html"), "utf8");

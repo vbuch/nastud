@@ -12,7 +12,7 @@ import { fetchWeather } from "./weather.mjs";
 import { buildIncidentPages } from "./incident-page.mjs";
 import { getDailyHistoryDates, normalizeIncidentDailyHistory } from "./src/incident-daily.js";
 import { normalizeIncidentChanges, getObservedListingChanges } from "./src/incident-changes.js";
-import { renderHeatingPage } from "./heating-page.mjs";
+import { renderHeatingPage, renderHeatingRedirect } from "./heating-page.mjs";
 import { fetchRestorations, fetchStationHistory, normalizeRestorations, normalizeStationHistory } from "./heating-reports.mjs";
 import { fetchMunicipalIncidents } from "./municipal-incidents.mjs";
 import { normalizeMunicipalReports } from "./src/municipal.js";
@@ -179,7 +179,7 @@ export async function buildSite({
   )) {
     throw new Error("Daily incident history must end with the current complete capture");
   }
-  const heatingUrl = new URL("heating/", canonical).href;
+  const crisisUrl = new URL("kriza/", canonical).href;
   if (heating !== null && (typeof heating !== "object" || Array.isArray(heating))) {
     throw new Error("Invalid heating report data");
   }
@@ -274,13 +274,17 @@ export async function buildSite({
   });
   await cp(resolve(directory, "assets"), resolve(outDirectory, "assets"), { recursive: true });
   const incidentPages = await buildIncidentPages({ snapshot: incidentListing, history, canonical, outDirectory, now });
-  await mkdir(resolve(outDirectory, "heating"), { recursive: true });
-  const sitemapUrls = [canonical.href, heatingUrl, ...incidentPages].map((url) => {
+  await Promise.all([
+    mkdir(resolve(outDirectory, "kriza"), { recursive: true }),
+    mkdir(resolve(outDirectory, "heating"), { recursive: true }),
+  ]);
+  const sitemapUrls = [canonical.href, crisisUrl, ...incidentPages].map((url) => {
     return "<url><loc>" + escapeHtml(url) + "</loc></url>";
   }).join("");
   await Promise.all([
     writeFile(resolve(outDirectory, "index.html"), html),
-    writeFile(resolve(outDirectory, "heating/index.html"), renderHeatingPage({ stationHistory, restorations, canonicalUrl: heatingUrl })),
+    writeFile(resolve(outDirectory, "kriza/index.html"), renderHeatingPage({ stationHistory, restorations, canonicalUrl: crisisUrl })),
+    writeFile(resolve(outDirectory, "heating/index.html"), renderHeatingRedirect(crisisUrl)),
     writeFile(resolve(outDirectory, "timeline.json"), JSON.stringify(timeline)),
     writeFile(resolve(outDirectory, "incidents.json"), JSON.stringify(incidentListing)),
     writeFile(resolve(outDirectory, "incident-daily.json"), JSON.stringify(history)),

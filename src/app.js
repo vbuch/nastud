@@ -1,6 +1,6 @@
 import { normalizeIncidentChanges, getObservedListingChanges } from "./incident-changes.js";
 import { normalizeWeather } from "./weather.js";
-import { normalizeStationSeries } from "./station-series.js";
+import { normalizeStationSeries, STATION_CAUSES } from "./station-series.js";
 
 const SOFIA_TIME_ZONE = "Europe/Sofia";
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
@@ -259,14 +259,18 @@ export function getTimelinePoints(data) {
 
 export function getChartPoints(data) {
   const days = new Map(getTimelinePoints(data).map((incident) => {
-    return [incident.date, { ...incident, stations: null }];
+    return [incident.date, { ...incident, stations: null, pressure: null, outages: null, planned: null }];
   }));
-  for (const { date, without } of data.stations?.daily ?? []) {
-    if (without === null) {
+  for (const row of data.stations?.daily ?? []) {
+    if (![row.without, row.pressure, row.outages, row.planned].some(isCount)) {
       continue;
     }
+    const date = row.date;
     const point = days.get(date) ?? { date, count: null, observedAt: null, isCurrent: false };
-    point.stations = without;
+    point.stations = row.without ?? null;
+    for (const { key } of STATION_CAUSES) {
+      point[key] = row[key] ?? null;
+    }
     days.set(date, point);
   }
   return [...days.values()].sort((left, right) => {
@@ -418,7 +422,7 @@ function svgElement(name, attributes, text) {
 
 export function makeCountAxis(points) {
   const values = points.flatMap((point) => {
-    return [point.count, point.stations].filter(isCount);
+    return [point.count, point.stations, point.pressure, point.outages, point.planned].filter(isCount);
   });
   if (!values.length) {
     return null;
@@ -489,6 +493,14 @@ export function startCounter() {
   const selectedTemperature = root.querySelector("#timeline-selected-temperature");
   const selectedStations = root.querySelector("#timeline-selected-stations");
   const stationLegend = root.querySelector("#timeline-station-legend");
+  const causeLegend = root.querySelector("#timeline-cause-legend");
+  const causeSeries = STATION_CAUSES.map(({ key, label }) => {
+    return {
+      field: key, label, yField: key + "Y",
+      selectedValue: root.querySelector("#timeline-selected-" + key),
+      focusDot: null,
+    };
+  });
   const weatherLegend = root.querySelector("#timeline-weather-legend");
   const weatherNotice = root.querySelector("#timeline-weather-notice");
   const weatherCredit = root.querySelector(".st-weather-credit");
@@ -536,6 +548,10 @@ export function startCounter() {
     selectedTime.textContent = time && data.stations ? "списък " + time : time;
     showCount(selectedCount, point.count);
     showCount(selectedStations, point.stations);
+    for (const series of causeSeries) {
+      showCount(series.selectedValue, point[series.field]);
+      positionFocus(series.focusDot, point.x, point[series.yField]);
+    }
     selectedChange.hidden = change === null;
     selectedDelta.textContent = formatDailyChange(change);
     selectedTemperature.textContent = Number.isFinite(temperature) ? formatTemperature(temperature) : "няма данни";
@@ -555,6 +571,12 @@ export function startCounter() {
       stationDescription = isCount(point.stations)
         ? " Абонатни станции без топлоподаване: " + point.stations + "."
         : " Няма данни за абонатните станции без топлоподаване.";
+    }
+    if (causeLegend && !causeLegend.hidden) {
+      const causes = causeSeries.map(({ field, label }) => {
+        return label + ": " + (isCount(point[field]) ? point[field] : "няма данни");
+      });
+      stationDescription += " Станции по причина. " + causes.join(". ") + ".";
     }
     chartButton.setAttribute("aria-label", day + ". " + incidentDescription + changeDescription + stationDescription + temperatureDescription + " Използвай стрелките за друг ден.");
   }
@@ -585,6 +607,15 @@ export function startCounter() {
     weatherLegend.hidden = !data?.weather;
     if (stationLegend) {
       stationLegend.hidden = !data?.stations;
+    }
+    const hasCauses = visiblePoints.some((point) => {
+      return causeSeries.some(({ field }) => isCount(point[field]));
+    });
+    if (causeLegend) {
+      causeLegend.hidden = !hasCauses;
+    }
+    for (const series of causeSeries) {
+      series.focusDot = null;
     }
     weatherNotice.textContent = temperatureAxis
       ? "Средна дневна температура за София."
@@ -651,7 +682,10 @@ export function startCounter() {
       return " " + formatCalendarDate(milestone.date) + ": " + milestone.label + "."
         + (milestone.description ? " " + milestone.description : "");
     }).join("");
-    const stationLabel = data.stations ? ", абонатни станции без топлоподаване" : "";
+    let stationLabel = data.stations ? ", абонатни станции без топлоподаване" : "";
+    if (hasCauses) {
+      stationLabel += " общо и по причина: недостатъчно налягане, аварии и планови ремонти";
+    }
     svg.setAttribute("aria-label", "Брой аварии, ремонти и зони" + stationLabel + (temperatureAxis ? " и средна температура в София" : "") + " от " + formatCalendarDate(range.start) + " до " + formatCalendarDate(range.end) + "." + milestoneDescription);
 
     const visibleTicks = axis.ticks.filter((tick, index) => {
@@ -706,15 +740,31 @@ export function startCounter() {
     }
     plotted = visiblePoints.map((point) => {
       const timestamp = Date.parse(point.date + "T12:00:00Z");
-      return {
+      const plottedPoint = {
         ...point,
         timestamp,
         x: timeSpan === 0 ? left + plotWidth / 2 : left + (timestamp - firstTime) / timeSpan * plotWidth,
         y: countY(point.count),
         stationY: countY(point.stations),
       };
+      for (const { field, yField } of causeSeries) {
+        plottedPoint[yField] = countY(point[field]);
+      }
+      return plottedPoint;
     });
 
+    if (hasCauses) {
+      for (const { field, yField } of causeSeries) {
+        const group = svgElement("g", { class: "st-cause-" + field });
+        group.append(svgElement("path", { class: "st-chart-cause-line", d: makeTimelinePath(plotted, yField) }));
+        for (const point of plotted) {
+          if (point[yField] !== null) {
+            group.append(svgElement("circle", { class: "st-chart-cause-point", cx: point.x, cy: point[yField], r: 2.5 }));
+          }
+        }
+        svg.append(group);
+      }
+    }
     svg.append(svgElement("path", { class: "st-chart-line", d: makeTimelinePath(plotted) }));
     if (data.stations) {
       svg.append(svgElement("path", { class: "st-chart-station-line", d: makeTimelinePath(plotted, "stationY") }));
@@ -755,6 +805,14 @@ export function startCounter() {
     if (data.stations) {
       stationFocusDot = svgElement("circle", { class: "st-chart-focus st-chart-station-focus", cx: 0, cy: 0, r: 4.5 });
       svg.append(stationFocusDot);
+    }
+    if (hasCauses) {
+      for (const series of causeSeries) {
+        series.focusDot = svgElement("circle", {
+          class: "st-chart-focus st-chart-cause-focus st-cause-" + series.field, cx: 0, cy: 0, r: 3.5,
+        });
+        svg.append(series.focusDot);
+      }
     }
     if (temperatureAxis) {
       weatherFocusDot = svgElement("circle", { class: "st-chart-focus st-chart-temperature-focus", cx: 0, cy: 0, r: 4 });

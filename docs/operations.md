@@ -60,9 +60,12 @@ without this input omit the breakdown.
 `--fetch` reads the heating datasets with the existing API key during the
 build. Visitors read static HTML and the same-origin incident snapshot.
 Use `pnpm build:fixture` for a local preview with example data, then
-`pnpm dev`. Open `http://127.0.0.1:4173/heating/` for the station history and
+`pnpm dev`. Open `http://127.0.0.1:4173/kriza/` for the crisis report and
 `http://127.0.0.1:4173/incident/cmVwYWly/` for the sample municipal assignment.
 Custom offline builds accept `--heating test/fixtures/heating.json`.
+
+Check that the home chart link and the old `/heating/` address both open
+`/kriza/`. The report's canonical URL and sitemap entry use `/kriza/`.
 
 - Station history covers the reporting day and its preceding 29 calendar days.
   The build uses the member IDs of one complete station-series publication.
@@ -88,10 +91,12 @@ Check the station date, unit, three causes and source against the municipal
 station report. The home chart consumes the same station history through
 `timeline.json` and its HTML bootstrap. This adds no upstream requests. For
 a shared date, verify the listing count against the Toplo timeline and the
-station count against the heating page. At a gap, check that the other
-series stays visible. Compare the incident headline with its own listing snapshot.
+station total and the three cause counts against the crisis report's daily
+table. Check the same values in `timeline.json`. A missing cause breaks only
+its own line, and a reported zero appears on the count axis. Compare the
+incident headline with its own listing snapshot.
 When a dispatch repair is newer than the station totals, verify its own date
-on the heating page and the last reported station date on the home chart.
+on the crisis report and the last reported station date on the home chart.
 For a matched incident, check the municipal report date and the separate Toplo
 deadline. A difference between publishers is expected.
 
@@ -360,7 +365,7 @@ claim confirmed resolution. A network failure must retain the last valid
 snapshot and its source-check time.
 
 For graph or footer changes, select a day with the arrow keys and check the
-labels for listings, substations and temperature. At narrow widths, check the
+labels for listings, substations by cause, the station total and temperature. At narrow widths, check the
 date, count units and temperature unit. Values must not shift the graph when a daily
 comparison or temperature is missing. Verify the selected count's change arrow and amount against
 the preceding calendar day's count; a gap must omit the change. The chart has no

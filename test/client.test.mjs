@@ -438,7 +438,10 @@ test("the station chart keeps gaps for each source and works with no current lis
     daily: [],
     stations: { daily: [{ date: "2026-12-08", without: null }, { date: "2026-12-09", without: 0 }] },
   });
-  assert.deepEqual(points, [{ date: "2026-12-09", count: null, stations: 0, observedAt: null, isCurrent: false }]);
+  assert.deepEqual(points, [{
+    date: "2026-12-09", count: null, stations: 0, pressure: null, outages: null, planned: null,
+    observedAt: null, isCurrent: false,
+  }]);
   const sample = [
     { timestamp: 0, x: 0, y: 1, stationY: null },
     { timestamp: 86400000, x: 1, y: null, stationY: 0 },
@@ -447,4 +450,34 @@ test("the station chart keeps gaps for each source and works with no current lis
   ];
   assert.equal(makeTimelinePath(sample), "M0,1 M2,2");
   assert.equal(makeTimelinePath(sample, "stationY"), "M1,0 L2,7 M4,5");
+});
+
+test("the homepage selects cause-only dates and scales each station count independently", () => {
+  const points = getChartPoints({
+    current: null,
+    daily: [],
+    stations: { daily: [
+      { date: "2026-12-09", pressure: 180, outages: 0 },
+      { date: "2026-12-10", planned: 5 },
+      { date: "2026-12-11", without: 649, pressure: 517, outages: 107, planned: 25 },
+      { date: "2026-12-12", pressure: 1400 },
+    ] },
+  });
+  assert.deepEqual(points.map(({ date, count, stations, pressure, outages, planned }) => {
+    return [date, count, stations, pressure, outages, planned];
+  }), [
+    ["2026-12-09", null, null, 180, 0, null],
+    ["2026-12-10", null, null, null, null, 5],
+    ["2026-12-11", null, 649, 517, 107, 25],
+    ["2026-12-12", null, null, 1400, null, null],
+  ]);
+  const axis = makeCountAxis(points);
+  assert.equal(axis.low, 0);
+  assert.ok(axis.high >= 1400);
+  const sample = points.map((point, index) => {
+    return { ...point, x: index, timestamp: index * 86400000 };
+  });
+  assert.equal(makeTimelinePath(sample, "pressure"), "M0,180 M2,517 L3,1400");
+  assert.equal(makeTimelinePath(sample, "outages"), "M0,0 M2,107");
+  assert.equal(makeTimelinePath(sample, "planned"), "M1,5 L2,25");
 });

@@ -1,6 +1,11 @@
 import { escapeHtml } from "./data.mjs";
+import { STATION_CAUSES } from "./src/station-series.js";
 
 const dayMs = 86_400_000;
+const stationMeasures = [
+  { key: "without", label: "Общо без топлоподаване" },
+  ...STATION_CAUSES,
+];
 const numberFormat = new Intl.NumberFormat("bg-BG");
 const dateFormat = new Intl.DateTimeFormat("bg-BG", {
   day: "numeric",
@@ -44,62 +49,65 @@ function metricPair(label, value) {
   return `<div><dt>${label}</dt><dd>${metric(value)}</dd></div>`;
 }
 
-function renderTrend(daily) {
-  const known = daily.filter((day) => {
-    return day.without != null;
-  });
-  if (!known.length) {
-    return '<p class="muted">Няма данни за броя на станциите без топлоподаване през този период.</p>';
-  }
-  const peak = Math.max(...known.map((day) => {
-    return day.without;
-  }));
-  const tickStep = 10 ** Math.floor(Math.log10(Math.max(peak, 1)));
-  const maximum = Math.max(2, Math.ceil(peak / (2 * tickStep)) * 2 * tickStep);
-  const first = daily[0].date;
-  const last = daily.at(-1).date;
-  const start = Date.parse(first);
-  const span = Date.parse(last) - start;
+function renderTrendSeries(daily, { key, label }, start, span, maximum) {
   const segments = [];
   const points = [];
   let previous = null;
-  for (const day of known) {
+  for (const day of daily) {
+    const value = day[key];
+    if (value == null) {
+      continue;
+    }
     const timestamp = Date.parse(day.date);
     const x = span === 0 ? 300 : (timestamp - start) / span * 600;
-    const y = 124 - day.without / maximum * 120;
+    const y = 124 - value / maximum * 120;
     const coordinate = x.toFixed(2) + "," + y.toFixed(2);
     if (previous !== null && timestamp - previous.timestamp === dayMs) {
       segments.push(`M${previous.coordinate} L${coordinate}`);
     }
-    points.push(`<path d="M${coordinate} h0.01"/>`);
+    const pointLabel = shortDateFormat.format(timestamp) + " · " + label + ": " + metric(value);
+    points.push(`<path d="M${coordinate} h0.01"><title>${pointLabel}</title></path>`);
     previous = { timestamp, coordinate };
   }
   let lines = "";
   if (segments.length > 0) {
     lines = `<path class="trend-line" d="${segments.join(" ")}"/>`;
   }
+  return `<g class="trend-${key}">${lines}<g class="trend-points">${points.join("")}</g></g>`;
+}
+
+function renderTrend(daily) {
+  const measures = stationMeasures.filter(({ key }) => daily.some((day) => day[key] != null));
+  if (measures.length === 0) {
+    return '<p class="muted">Няма данни за броя на станциите без топлоподаване през този период.</p>';
+  }
+  const peak = Math.max(...daily.flatMap((day) => measures.map(({ key }) => day[key] ?? 0)));
+  const tickStep = 10 ** Math.floor(Math.log10(Math.max(peak, 1)));
+  const maximum = Math.max(2, Math.ceil(peak / (2 * tickStep)) * 2 * tickStep);
+  const first = daily[0].date;
+  const last = daily.at(-1).date;
+  const start = Date.parse(first);
+  const span = Date.parse(last) - start;
+  const series = measures.map((measure) => renderTrendSeries(daily, measure, start, span, maximum));
+  const legend = measures.map(({ key, label }) => {
+    return `<li class="trend-${key}"><svg width="26" height="10" aria-hidden="true" focusable="false"><path class="trend-line" d="M2,5 H24"/></svg>${label}</li>`;
+  });
   const dateLabels = first === last
     ? timeTag(first, shortDateFormat)
     : timeTag(first, shortDateFormat) + timeTag(last, shortDateFormat);
-  return `<div class="trend" aria-hidden="true">
+  return `<ul class="trend-legend" aria-label="Показатели в графиката">${legend.join("")}</ul>
+  <div class="trend" aria-hidden="true">
     <div class="trend-scale"><span>${metric(maximum)}</span><span>${metric(maximum / 2)}</span><span>0</span></div>
     <svg viewBox="0 0 600 128" preserveAspectRatio="none" focusable="false">
       <path class="trend-grid" d="M0,4 H600 M0,64 H600 M0,124 H600"/>
-      ${lines}
-      <g class="trend-points">${points.join("")}</g>
+      ${series.join("")}
     </svg>
     <div class="trend-dates">${dateLabels}</div>
   </div>`;
 }
 
 function renderHistoryTable(daily) {
-  const columns = [
-    { key: "without", label: "Общо без топлоподаване" },
-    { key: "outages", label: "Аварии" },
-    { key: "planned", label: "Планови ремонти" },
-    { key: "pressure", label: "Недостатъчно налягане" },
-  ];
-  const headings = columns.map(({ label }) => {
+  const headings = stationMeasures.map(({ label }) => {
     return `<th scope="col">${label}</th>`;
   });
   const rows = [];
@@ -115,7 +123,7 @@ function renderHistoryTable(daily) {
       }
       rows.push(`<tr class="muted gap-row"><th scope="row">${dates}</th><td colspan="4">Няма данни</td></tr>`);
     }
-    const cells = columns.map(({ key, label }) => {
+    const cells = stationMeasures.map(({ key, label }) => {
       return `<td><span class="mobile-label" aria-hidden="true">${label}</span>${metric(day[key])}</td>`;
     });
     rows.push(`<tr><th scope="row">${timeTag(day.date)}</th>${cells.join("")}</tr>`);
@@ -259,8 +267,26 @@ function renderRestorations(reports, history) {
   </section>`;
 }
 
+const reportHeading = "Кризата с парното в София";
+
+export function renderHeatingRedirect(canonicalUrl) {
+  return `<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${reportHeading} | На студ</title>
+    <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
+    <meta http-equiv="refresh" content="0; url=../kriza/">
+  </head>
+  <body>
+    <p><a href="../kriza/">${reportHeading}</a></p>
+  </body>
+</html>\n`;
+}
+
 export function renderHeatingPage({ stationHistory, restorations, canonicalUrl }) {
-  const title = "Топлоподаването в София | На студ";
+  const title = reportHeading + " | На студ";
   const description = "Абонатни станции без топлоподаване по дни, причини за спиране и данни за приключените ремонти в София.";
   return `<!doctype html>
 <html lang="bg" class="heating-document">
@@ -286,8 +312,8 @@ export function renderHeatingPage({ stationHistory, restorations, canonicalUrl }
       <main class="heating-shell">
         <header class="heating-header">
           <a href="../" class="back-link">← Към брояча на На студ</a>
-          <h1>Топлоподаването в София</h1>
-          <p>Оперативни справки от Столична община и Топлофикация София.</p>
+          <h1>${reportHeading}</h1>
+          <p>Данни от кризисния щаб и от Топлофикация София.</p>
         </header>
         ${renderStations(stationHistory)}
         ${renderRestorations(restorations, stationHistory)}

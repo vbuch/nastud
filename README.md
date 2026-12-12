@@ -4,19 +4,20 @@
 pressure zones currently listed by Toplofikatsia Sofia. Zones identify areas
 without heat supply or with disrupted heat supply. The site combines a large
 counter, daily history, a sortable incident list and an interactive road with
-manhole covers. The home chart plots the listed records and the municipality's
-daily count of substations without heat on the same count axis. Selecting a
-date shows each reported value and Sofia's daily mean temperature.
+manhole covers. The home chart plots the listed records, the total number of
+substations without heat, and the station counts for low pressure, faults and
+planned repairs. Selecting a date shows the reported counts and Sofia's daily
+mean temperature.
 
 Each current incident has a shareable page with its position, announced deadline
 and a table of daily changes from the latest 14 Sofia calendar days.
 When OboApp links a record to a municipal outage, the page also shows the
 municipal repair stage, forecast and dated crew assignments.
 
-The [heating report](https://nastud.site/heating/) shows how many substations
-the municipal dashboard reports without heat and why. It also shows recent
-restoration reports from the municipality and Toplo. Each publisher keeps its
-own dates, units and totals.
+The crisis report shows how many substations are without heat and why. It
+includes updates from Sofia's crisis headquarters and Toplofikatsia Sofia on
+repairs and restored service. Each publisher keeps its own dates, units and
+totals. [Кризата с парното в София](https://nastud.site/kriza/)
 
 OboApp supplies the data through its public API. This repository owns the
 website, product specification, tests and publication workflow.
@@ -41,7 +42,7 @@ pnpm dev
 The development server serves `dist/` at `http://127.0.0.1:4173`. Fixture builds
 contain sample observations. Rebuild after source changes and reload the page.
 
-`pnpm check` runs the tests and builds the fixture preview. Open `/heating/`
+`pnpm check` runs the tests and builds the fixture preview. Open `/kriza/`
 for station history and `/incident/cmVwYWly/` for the sample municipal repair
 update. The fixture contains an illustrative crew assignment. Use
 `pnpm build:fixture` to rebuild the preview while working. These commands need

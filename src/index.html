@@ -77,6 +77,23 @@
                   <div class="st-selection-number"><strong id="timeline-selected-temperature"></strong></div>
                 </div>
               </div>
+              <div class="st-station-causes" id="timeline-cause-legend" role="group" aria-labelledby="timeline-cause-title" hidden>
+                <span class="st-cause-title" id="timeline-cause-title">Спрени станции по причина</span>
+                <div class="st-cause-values">
+                  <div class="st-cause-item st-cause-pressure">
+                    <span class="st-cause-label"><svg aria-hidden="true" viewBox="0 0 18 4"><path d="M1 2h16"/></svg><span class="st-label-full">Недостатъчно налягане</span><span class="st-label-short" aria-hidden="true">Ниско налягане</span></span>
+                    <strong id="timeline-selected-pressure"></strong>
+                  </div>
+                  <div class="st-cause-item st-cause-outages">
+                    <span class="st-cause-label"><svg aria-hidden="true" viewBox="0 0 18 4"><path d="M1 2h16"/></svg>Аварии</span>
+                    <strong id="timeline-selected-outages"></strong>
+                  </div>
+                  <div class="st-cause-item st-cause-planned">
+                    <span class="st-cause-label"><svg aria-hidden="true" viewBox="0 0 18 4"><path d="M1 2h16"/></svg>Планови ремонти</span>
+                    <strong id="timeline-selected-planned"></strong>
+                  </div>
+                </div>
+              </div>
             </div>
             <div class="st-chart" id="timeline-chart">
               <svg class="st-chart-svg" id="timeline-svg" role="img" aria-label="Обявени записи, станции без топлоподаване и температура по дни"></svg>
@@ -84,7 +101,7 @@
               <div class="st-chart-milestones" id="timeline-milestones"></div>
               <p class="st-timeline-empty" id="timeline-empty">Историята ще се появи тук.</p>
             </div>
-            <a class="st-heating-link" href="./heating/">Абонатни станции без топлоподаване <span aria-hidden="true">→</span></a>
+            <a class="st-heating-link" href="./kriza/">Кризата с парното в София <span aria-hidden="true">→</span></a>
           </section>
         </main>
         <section class="st-street" aria-label="Улица с шахти">

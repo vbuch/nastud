@@ -1,5 +1,10 @@
 const DAY_MILLISECONDS = 86_400_000;
 export const STATION_HISTORY_DAYS = 30;
+export const STATION_CAUSES = [
+  { key: "pressure", label: "Недостатъчно налягане" },
+  { key: "outages", label: "Аварии" },
+  { key: "planned", label: "Планови ремонти" },
+];
 
 export function validateHeatingDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000-")) {
@@ -18,6 +23,13 @@ export function validateHeatingTimestamp(value) {
     throw new Error("Invalid heating observation time");
   }
   validateHeatingDate(value.slice(0, 10));
+  return value;
+}
+
+function stationCount(value) {
+  if (value !== null && (!Number.isSafeInteger(value) || value < 0)) {
+    throw new Error("Invalid municipal station count");
+  }
   return value;
 }
 
@@ -45,11 +57,14 @@ export function normalizeStationSeries(value) {
     if (date <= previousDate || date > reportDate || Date.parse(date) < firstDay) {
       throw new Error("Invalid municipal station observation date");
     }
-    if (row.without !== null && (!Number.isSafeInteger(row.without) || row.without < 0)) {
-      throw new Error("Invalid count of stations without heating");
-    }
     previousDate = date;
-    return { date, without: row.without };
+    return {
+      date,
+      without: stationCount(row.without),
+      pressure: stationCount(row.pressure ?? null),
+      outages: stationCount(row.outages ?? null),
+      planned: stationCount(row.planned ?? null),
+    };
   });
   return {
     reportDate,

@@ -181,6 +181,41 @@ html.heating-document,
   font-size: 0.9rem;
 }
 
+.trend-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  padding: 0;
+  margin: 0 0 0.8rem;
+  list-style: none;
+  font-size: 0.88rem;
+}
+
+.trend-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.trend-without {
+  --trend-color: var(--st-stations);
+  --trend-dash: 1 4;
+}
+
+.trend-pressure {
+  --trend-color: var(--st-pressure);
+}
+
+.trend-outages {
+  --trend-color: var(--st-outages);
+  --trend-dash: 8 3;
+}
+
+.trend-planned {
+  --trend-color: var(--st-planned);
+  --trend-dash: 5 3 1 3;
+}
+
 .trend {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -220,9 +255,13 @@ html.heating-document,
 
 .trend-line,
 .trend-points path {
-  stroke: var(--st-temperature);
+  stroke: var(--trend-color);
   stroke-linecap: round;
   stroke-width: 2;
+}
+
+.trend-line {
+  stroke-dasharray: var(--trend-dash, none);
 }
 
 .trend-points path {
