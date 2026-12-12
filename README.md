@@ -4,9 +4,10 @@
 pressure zones currently listed by Toplofikatsia Sofia. Zones identify areas
 without heat supply or with disrupted heat supply. The site combines a large
 counter, daily history, a sortable incident list and an interactive road with
-manhole covers. The home chart plots the listed records and the municipality's
-daily count of substations without heat on the same count axis. Selecting a
-date shows each reported value and Sofia's daily mean temperature.
+manhole covers. The home chart plots the listed records, the total number of
+substations without heat, and the station counts for low pressure, faults and
+planned repairs. Selecting a date shows the reported counts and Sofia's daily
+mean temperature.
 
 Each current incident has a shareable page with its position, announced deadline
 and a table of daily changes from the latest 14 Sofia calendar days.

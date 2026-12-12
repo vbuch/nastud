@@ -330,7 +330,10 @@ headline count and its entire history.
 The public timeline and its HTML bootstrap include the municipal series as
 `stations`. It retains the publication's `reportDate`, `sourceUrl`,
 `observedAt` and nullable `sourceReadAt`. Each `daily` entry contains a unique
-calendar `date` and the nullable `without` count. Use the same complete
+calendar `date`, the total `without` and the cause counts `pressure`,
+`outages` and `planned`. Each measure is a count of substations and can be
+null independently. Older published rows omit the cause fields; those values
+remain unknown. Use the same complete
 publication and 30-day window as the citywide report. Files with a missing
 or null `stations` field still display the listing and temperature history.
 

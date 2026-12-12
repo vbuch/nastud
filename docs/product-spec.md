@@ -30,11 +30,12 @@ deadline extensions.
 - Make the breakdown a keyboard-accessible disclosure with both actual endpoint dates and times, number of detailed checks, repeated-appearance semantics, observed gap intervals and provider staleness when reported. Explain the usual 30-minute schedule from 07:00 through 22:30, that changes between checks may be missed, that continuity is unknown and that listing removal does not confirm restored service. Escape closes it and keeps focus on its summary. Keep it compact at desktop, phone and landscape sizes, with keyboard scrolling for long explanations.
 - When the provider returns unavailable totals, show “Няма данни за добавени и премахнати” and explain missing endpoints, missing incident details, an exceeded capture limit or missing history. Keep provider coverage in public data. Omit the breakdown when no changes response is supplied.
 - A missing historical date remains unknown. The website does not maintain or backfill its own source history.
-- Plot Toplo listing counts and municipal counts of substations without heat on
-  the same numeric axis. Use each source's actual values on its Sofia calendar
-  dates. Temperature keeps its own axis in °C. Show distinct colors, line
-  patterns and Bulgarian labels for the three measures.
-- Pointer, touch and keyboard selection include dates with either count. Show
+- Plot Toplo listings and four municipal station counts on the same numeric
+  axis. Show total substations without heat and the three reported causes:
+  low pressure, faults and planned repairs. Label the causes as counts of
+  substations. Use the same station series colors on the home and crisis
+  pages. Temperature keeps its own axis in °C.
+- Pointer, touch and keyboard selection include dates with any reported count. Show
   “няма данни” for a missing measure, keep reported zeroes and break each line
   across its own gaps. The listing check time belongs to the listing alone.
   Selecting a chart day leaves the headline on its current listing snapshot.
@@ -74,14 +75,15 @@ deadline extensions.
   same page heading and introduce the sources with “Данни от кризисния щаб и
   от Топлофикация София.” Keep `heating/` as a static redirect for older links.
 - Keep the listing counter, its historical series and daily changes tied to the
-  complete Toplo listing. Each of the two series measures a different unit.
+  complete Toplo listing.
 - Show the latest dated municipal station total and the number affected by
   faults, planned repairs and low pressure. Show the total number of stations
   when the source provides it. Calculate a daily change only between known
   totals on consecutive dates in this series.
 - Use the latest complete municipal station report. Show up to 30 calendar days
-  ending on its report date. Keep the chart line broken across missing dates,
-  preserve missing values, and provide daily numbers in a keyboard-accessible
+  ending on its report date. Plot the total and the three cause counts with a
+  legend. Break each line at its own missing values and dates, and provide
+  the daily numbers in a keyboard-accessible
   table. Show the publisher, the source date, and the source-read time when
   available. Identify an archive timestamp as such.
 - Show recent Toplo reports with separate counts for faults repaired, planned

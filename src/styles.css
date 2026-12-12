@@ -45,6 +45,9 @@
     --st-accent: #802f2d;
     --st-temperature: #8ebdbd;
     --st-stations: #c4addc;
+    --st-pressure: #e5bf74;
+    --st-outages: #84b5e3;
+    --st-planned: #aed49b;
     --st-milestone: #d6bc83;
     --st-tilt: 38deg;
     color-scheme: dark;
@@ -674,6 +677,7 @@
   }
   #counter-app .st-timeline-selected {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 6px 12px;
@@ -776,6 +780,77 @@
   #counter-app .st-selection-number .st-selection-missing {
     color: var(--st-muted);
     font-size: 15px;
+    font-weight: 400;
+  }
+  #counter-app .st-station-causes {
+    order: 4;
+    flex-basis: 100%;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 16px;
+    border-top: 1px solid var(--st-speck);
+    padding-top: 5px;
+  }
+  #counter-app .st-cause-title,
+  #counter-app .st-cause-label {
+    font-size: 12px;
+    line-height: 1.25;
+    color: var(--st-muted);
+  }
+  #counter-app .st-cause-values,
+  #counter-app .st-cause-item,
+  #counter-app .st-cause-label {
+    display: flex;
+    align-items: baseline;
+  }
+  #counter-app .st-cause-values {
+    gap: 24px;
+  }
+  #counter-app .st-cause-item {
+    gap: 6px;
+  }
+  #counter-app .st-cause-label {
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  #counter-app .st-cause-pressure {
+    --st-cause-color: var(--st-pressure);
+    --st-cause-dash: none;
+  }
+  #counter-app .st-cause-outages {
+    --st-cause-color: var(--st-outages);
+    --st-cause-dash: 8 3;
+  }
+  #counter-app .st-cause-planned {
+    --st-cause-color: var(--st-planned);
+    --st-cause-dash: 5 3 1 3;
+  }
+  #counter-app .st-cause-label svg {
+    width: 18px;
+    height: 4px;
+  }
+  #counter-app .st-cause-label path,
+  #counter-app .st-chart-cause-line {
+    fill: none;
+    stroke: var(--st-cause-color);
+    stroke-width: 2;
+    stroke-dasharray: var(--st-cause-dash);
+  }
+  #counter-app .st-chart-cause-point {
+    fill: var(--st-cause-color);
+  }
+  #counter-app .st-cause-item strong {
+    color: var(--st-cause-color);
+    font-size: 16px;
+    line-height: 1.25;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  #counter-app .st-cause-item .st-selection-missing {
+    color: var(--st-muted);
+    font-size: 14px;
     font-weight: 400;
   }
   #counter-app .st-selection-unit {
@@ -928,6 +1003,9 @@
   }
   #counter-app .st-chart-station-focus {
     stroke: var(--st-stations);
+  }
+  #counter-app .st-chart-cause-focus {
+    stroke: var(--st-cause-color);
   }
   #counter-app .st-street {
     position: relative;
@@ -1287,6 +1365,33 @@
     #counter-app .st-selection-number strong {
       font-size: 17px;
     }
+    #counter-app .st-station-causes {
+      display: grid;
+      gap: 1px;
+      justify-content: stretch;
+      padding-top: 3px;
+    }
+    #counter-app .st-cause-title {
+      text-align: center;
+      font-size: 11px;
+    }
+    #counter-app .st-cause-values {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+    }
+    #counter-app .st-cause-item {
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+    }
+    #counter-app .st-cause-label {
+      font-size: 11px;
+      gap: 3px;
+    }
+    #counter-app .st-cause-label svg {
+      width: 12px;
+    }
   }
   @media (max-width: 480px) and (max-height: 720px) and (orientation: portrait) {
     #counter-app .st-page {
@@ -1294,6 +1399,12 @@
     }
     #counter-app .st-content {
       grid-template-rows: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    }
+    #counter-app .st-page:has(.st-station-causes:not([hidden])) {
+      grid-template-rows: minmax(0, 1fr) clamp(72px, 15svh, 108px);
+    }
+    #counter-app .st-content:has(.st-station-causes:not([hidden])) {
+      grid-template-rows: minmax(0, 0.8fr) minmax(0, 1.2fr);
     }
   }
   @keyframes st-cover-flight {

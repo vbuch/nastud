@@ -36,8 +36,9 @@ test("station history distinguishes missing totals, missing dates and zero at th
     { date: "2026-12-07", without: 0, total: 1000, pressure: null, planned: 0, outages: 0 },
   ]);
   assert.match(html, /class="station-count">0<\/p>/);
-  assert.match(html, /class="trend-line" d="M[^M"]+ L[^M"]+"/);
-  assert.equal((html.match(/h0\.01/g) || []).length, 4);
+  assert.match(html, /<g class="trend-without"><path class="trend-line" d="M0\.00,4\.00 L120\.00,24\.00"\/>/);
+  assert.match(html, /<g class="trend-pressure"><path class="trend-line" d="M0\.00,57\.40 L120\.00,35\.20"\/>/);
+  assert.equal((html.match(/h0\.01/g) || []).length, 8);
   assert.match(html, /class="muted gap-row"><th scope="row"><time datetime="2026-12-04"/);
   assert.match(html, /class="mobile-label" aria-hidden="true">Недостатъчно налягане<\/span>444<\/td>/);
   assert.match(html, /class="mobile-label" aria-hidden="true">Планови ремонти<\/span>0<\/td>/);
@@ -45,6 +46,23 @@ test("station history distinguishes missing totals, missing dates and zero at th
   assert.doesNotMatch(html, /class="station-change"/);
   assert.match(html, /datetime="2026-12-11T18:17:00Z"/);
   assert.match(html, /href="https:\/\/toplo\.sofia\.bg\/data\/bulletin\.json"/);
+});
+
+test("the crisis chart plots independently reported causes across gaps even when station totals are unknown", () => {
+  const html = renderDays([
+    { date: "2026-12-01", pressure: 900, outages: 25, planned: 0 },
+    { date: "2026-12-02", pressure: 800, outages: null, planned: 10 },
+    { date: "2026-12-03", outages: 30, planned: 0 },
+    { date: "2026-12-05", pressure: 300, outages: 0 },
+  ]);
+  assert.doesNotMatch(html, /<g class="trend-without">/);
+  assert.match(html, /<g class="trend-pressure"><path class="trend-line" d="M0\.00,16\.00 L150\.00,28\.00"\/>/);
+  assert.match(html, /<g class="trend-outages"><g class="trend-points">/);
+  assert.match(html, /<g class="trend-planned"><path class="trend-line" d="M0\.00,124\.00 L150\.00,122\.80 M150\.00,122\.80 L300\.00,124\.00"\/>/);
+  assert.equal((html.match(/h0\.01/g) || []).length, 9);
+  assert.match(html, /Аварии: 0<\/title>/);
+  assert.match(html, /Недостатъчно налягане: 900<\/title>/);
+  assert.match(html, /<li class="trend-planned">.+Планови ремонти<\/li>/);
 });
 
 test("the latest station comparison requires consecutive known day totals", () => {
