@@ -18,7 +18,7 @@ deadline extensions.
 ## Daily history and comparison
 
 - Display a full-width daily timeline beneath the counter.
-- Start the displayed period at the earlier of 29 October 2026 and one calendar month before today's date in `Europe/Sofia`. When the previous month has fewer days, use its last day. End the period at the latest observation.
+- Start the displayed period at the earlier of 29 October 2026 and one calendar month before today's date in `Europe/Sofia`. When the previous month has fewer days, use its last day. End the period at the latest known listing or station count.
 - Plot daily observations in calendar order with proportional spacing. Keep missing dates as gaps.
 - Show only observations within the displayed period. Keep earlier supplied observations available for daily comparisons, and leave any period before the first available observation blank.
 - Include the latest observation for its Sofia calendar day. When a stored daily point shares that date, use the newer observation for the plotted point.
@@ -30,8 +30,17 @@ deadline extensions.
 - Make the breakdown a keyboard-accessible disclosure with both actual endpoint dates and times, number of detailed checks, repeated-appearance semantics, observed gap intervals and provider staleness when reported. Explain the usual 30-minute schedule from 07:00 through 22:30, that changes between checks may be missed, that continuity is unknown and that listing removal does not confirm restored service. Escape closes it and keeps focus on its summary. Keep it compact at desktop, phone and landscape sizes, with keyboard scrolling for long explanations.
 - When the provider returns unavailable totals, show “Няма данни за добавени и премахнати” and explain missing endpoints, missing incident details, an exceeded capture limit or missing history. Keep provider coverage in public data. Omit the breakdown when no changes response is supplied.
 - A missing historical date remains unknown. The website does not maintain or backfill its own source history.
-- Use the legend labels “Аварии, ремонти и зони” and “Температура”, with the selected day's date and values. Omit the extra chart heading, scale-direction wording and repeated date-range caption. The date axis shows the period.
-- Give the graph most of the timeline space. Use a compact readout with the incident count at the left, temperature at the right and date between them. On phones and short landscape screens, center the date above the values and show the count's “бр.” unit with the line swatches. Keep full metric labels accessible. Use modest value sizes, matching the line colors, and only the arrow and amount for daily change. Keep the readout height stable when values are missing.
+- Plot Toplo listing counts and municipal counts of substations without heat on
+  the same numeric axis. Use each source's actual values on its Sofia calendar
+  dates. Temperature keeps its own axis in °C. Show distinct colors, line
+  patterns and Bulgarian labels for the three measures.
+- Pointer, touch and keyboard selection include dates with either count. Show
+  “няма данни” for a missing measure, keep reported zeroes and break each line
+  across its own gaps. The listing check time belongs to the listing alone.
+  Selecting a chart day leaves the headline on its current listing snapshot.
+- Give the graph most of the timeline space. Keep the selected date and values
+  in a compact readout. Use short visible labels for the counts on phones,
+  preserve their full accessible names and keep the layout stable at gaps.
 - Beside the selected incident count, show the change from the previous calendar day as `↑ 2`, `↓ 2` or `→ 0`. Compare against that day's closing count using the supplied observations, including a preceding day outside the displayed period. Omit the change when the preceding calendar day is missing. Describe the direction and amount in the chart's accessible label.
 
 ### Heating season milestone
@@ -52,10 +61,34 @@ deadline extensions.
 - Use Open-Meteo's ECMWF IFS historical model at Sofia city coordinates `42.6977, 23.3219`. Explain the calculated daily model averages in the footer's weather details.
 - Calculate averages from hourly temperatures at two metres above ground, grouped into `Europe/Sofia` calendar days. Require every hour in the local day, including 23-hour and 25-hour days at daylight saving changes.
 - Fetch temperature history during publication for up to the latest 366 calendar days of the incident timeline, ending at yesterday in Sofia. Keep today's unfinished daily mean unknown, even if the provider returns populated forecast hours. Leave missing and incomplete days unknown, and break the temperature line at gaps. Never move a temperature onto another date.
-- Use the same displayed date range for incidents and temperatures, and preserve incident gaps. Selecting a day shows its incident count and temperature, or a clear missing-temperature label. Support the same pointer, touch and keyboard controls for both series.
+- Use the same displayed dates for listings, stations and temperature. Selecting
+  a day shows its available measures with the same pointer, touch and keyboard
+  controls. Preserve each source's gaps.
 - Add Open-Meteo and a CC BY 4.0 licence link to the bottom credit alongside OboApp. Selecting Open-Meteo opens a small disclosure about daily averages, the ECMWF IFS model and a provider link. A hover hint points to these details. Support touch and keyboard activation; Escape closes the details and keeps focus on the label.
 - A weather request failure leaves the incident chart available. Explain unavailability in the footer details and keep missing values explicit when selecting a chart day. Browser refreshes read only the site's bundled public timeline JSON.
 - The overlay supports visual comparison of all listed accidents, repairs and heat supply zones with temperature. The count includes active listed records, so this view does not establish the number of new incidents or a causal relationship.
+
+## Citywide heating report
+
+- Link to `heating/` from the timeline with “Абонатни станции без топлоподаване”.
+  Keep the listing counter, its historical series and daily changes tied to the
+  complete Toplo listing. Each of the two series measures a different unit.
+- Show the latest dated municipal station total and the number affected by
+  faults, planned repairs and low pressure. Show the total number of stations
+  when the source provides it. Calculate a daily change only between known
+  totals on consecutive dates in this series.
+- Use the latest complete municipal station report. Show up to 30 calendar days
+  ending on its report date. Keep the chart line broken across missing dates,
+  preserve missing values, and provide daily numbers in a keyboard-accessible
+  table. Show the publisher, the source date, and the source-read time when
+  available. Identify an archive timestamp as such.
+- Show recent Toplo reports with separate counts for faults repaired, planned
+  work completed and stations restored after each. Keep the effective date,
+  publication date and link to the original slide. Show the municipality's
+  latest repair address lists for the same station-history window with their
+  reported periods. A list of addresses supplies no repair or station count.
+- Link to the municipal map, the education lookup and the crisis bulletin.
+  Keep station and restoration reports readable in the initial HTML at 320px.
 
 ## Full incident list
 
@@ -86,6 +119,13 @@ deadline extensions.
 - Show position and total as a smaller secondary card across the complete current listing of all four categories, sorted by oldest reported start with the same stable tie ordering as the list. Use the plain label “Място в списъка”, explain the date ordering and state that the repair order is unknown.
 - Keep this comparable position independent of the list's selected sort and type filter. A missing incident has no current position.
 - Show the signed calendar days from the source-check date in Sofia to the current estimate's source calendar date. A passed estimate is overdue; an unknown estimate stays unknown.
+- When OboApp supplies a matching municipal outage, show “Какво съобщава общината”
+  with the dated municipal repair stage, forecast and available crew assignments.
+  Explain that OboApp inferred the match from the address and reported start.
+  Preserve the municipal report's date precision and the original Toplo deadline
+  history. Show only assignments explicitly linked to this municipal outage.
+  Omit the section when the match is absent, uncertain or belongs to another
+  occurrence. A missing crew assignment leaves attendance unknown.
 - Under “Как се промени срокът”, compare the first and latest checks in two readable cards. Each card separates the check date from the announced deadline and describes days remaining or overdue in ordinary Bulgarian. Show the net difference from the first captured estimate above the cards. Stack cards on narrow screens.
 - Keep the first-versus-current cards separate from the daily history. Explain that the daily samples can omit changes made within a day. When only the current check is known, say so.
 - Use the latest 14 Sofia calendar days as the daily history window, ending on the current listing's observation date. Reuse that current capture for the final day and use OboApp's last complete capture from each preceding day. Start each incident's chronological table at the first available daily capture in that window that contains its stable ID. Under “Промени по дни”, retain this first row and then show changes in listing state, position, complete-list total or announced deadline's source calendar date. A later check time and the natural days-remaining countdown do not add rows.

@@ -1,5 +1,6 @@
 import { formatComparisonText, formatObservedLabel, getSofiaDateKey } from "./src/app.js";
 import { normalizeWeather } from "./src/weather.js";
+import { normalizeStationSeries } from "./src/station-series.js";
 
 export const SOURCE_URL = "https://toplo.bg/accidents-and-maintenance";
 
@@ -75,6 +76,7 @@ export function normalizeTimeline(input) {
     daily,
     comparison,
     weather: normalizeWeather(input.weather ?? null),
+    stations: normalizeStationSeries(input.stations),
   };
 }
 

@@ -431,6 +431,28 @@ test("the missing-page fallback rejects an invalid encoded route without request
   assert.equal(requests, 0);
 });
 
+test("a recovered incident link shows dated municipal evidence and drops it when the match is withdrawn", async (context) => {
+  let next = { ...fixture, municipalReports: [{
+    incidentId: "repair", outageId: "city-row", reportDate: "2026-11-11", asOf: "2026-11-11",
+    stage: "Изкопни дейности", forecast: "2026-11-14", crews: [{ date: "2026-11-10", work: "Смяна на тръба" }],
+  }] };
+  const { elements, intervals } = pageHarness(context, async (url) => {
+    return Response.json(url.pathname.endsWith("incident-daily.json") ? dailyHistory() : next);
+  });
+  elements.get("incident-page").dataset.incidentId = "";
+  window.location = { pathname: "/nastud/incident/cmVwYWly/" };
+  startIncidentPage();
+  await setImmediate();
+  const detail = elements.get("incident-detail");
+  assert.match(detail.textContent, /Какво съобщава общината/);
+  assert.match(detail.textContent, /Изкопни дейности/);
+  assert.match(detail.textContent, /Екип на 10 ноември 2026 г\. Смяна на тръба/);
+  next = { ...next, municipalReports: [] };
+  intervals[0]();
+  await setImmediate();
+  assert.doesNotMatch(detail.textContent, /Какво съобщава общината|Смяна на тръба/);
+});
+
 test("list refresh keeps keyboard focus on the same incident action after its position changes", async (context) => {
   let next = fixture;
   const { elements, intervals } = listHarness(context, async () => {

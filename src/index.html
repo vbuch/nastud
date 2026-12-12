@@ -48,15 +48,15 @@
               <noscript><p class="st-data-notice">За пълния списък отвори <a href="https://toplo.bg/accidents-and-maintenance">сайта на Топлофикация</a>.</p></noscript>
             </div>
           </section>
-          <section class="st-timeline" aria-label="Аварии, ремонти и зони и температура по дни">
-            <div class="st-timeline-selected" id="timeline-selected" aria-live="polite" hidden>
+          <section class="st-timeline" aria-label="Обявени аварии, ремонти и зони, абонатни станции без топлоподаване и температура по дни">
+            <div class="st-timeline-selected" id="timeline-selected" aria-live="polite" aria-atomic="true" hidden>
               <div class="st-selection-date">
                 <time id="timeline-selected-date"></time>
                 <span class="st-selection-time" id="timeline-selected-time"></span>
               </div>
               <div class="st-selection-values">
-                <div class="st-selection-incidents">
-                  <span class="st-selection-label">Аварии, ремонти и зони</span>
+                <div class="st-metric st-selection-incidents">
+                  <span class="st-selection-label"><span class="st-label-full">Аварии, ремонти и зони</span><span class="st-label-short" aria-hidden="true">Записи в сайта</span></span>
                   <div class="st-selection-number">
                     <strong id="timeline-selected-count"></strong>
                     <span class="st-selection-unit" aria-hidden="true">бр.</span>
@@ -65,18 +65,26 @@
                     </span>
                   </div>
                 </div>
-                <div class="st-selection-weather" id="timeline-weather-legend" hidden>
+                <div class="st-metric st-selection-stations" id="timeline-station-legend" hidden>
+                  <span class="st-selection-label"><span class="st-label-full">Абонатни станции без топлоподаване</span><span class="st-label-short" aria-hidden="true">Спрени станции</span></span>
+                  <div class="st-selection-number">
+                    <strong id="timeline-selected-stations"></strong>
+                    <span class="st-selection-unit" aria-hidden="true">бр.</span>
+                  </div>
+                </div>
+                <div class="st-metric st-selection-weather" id="timeline-weather-legend" hidden>
                   <span class="st-selection-label">Температура</span>
                   <div class="st-selection-number"><strong id="timeline-selected-temperature"></strong></div>
                 </div>
               </div>
             </div>
             <div class="st-chart" id="timeline-chart">
-              <svg class="st-chart-svg" id="timeline-svg" role="img" aria-label="Брой аварии, ремонти и зони по дни"></svg>
+              <svg class="st-chart-svg" id="timeline-svg" role="img" aria-label="Обявени записи, станции без топлоподаване и температура по дни"></svg>
               <button class="st-chart-interaction" id="timeline-interaction" type="button" aria-label="Избери ден от графиката. Използвай стрелките наляво и надясно."><span class="st-sr-only">Избери ден от графиката</span></button>
               <div class="st-chart-milestones" id="timeline-milestones"></div>
               <p class="st-timeline-empty" id="timeline-empty">Историята ще се появи тук.</p>
             </div>
+            <a class="st-heating-link" href="./heating/">Абонатни станции без топлоподаване <span aria-hidden="true">→</span></a>
           </section>
         </main>
         <section class="st-street" aria-label="Улица с шахти">

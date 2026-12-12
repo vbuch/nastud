@@ -1,0 +1,391 @@
+html.heating-document,
+.heating-document body {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+}
+
+.heating-shell {
+  max-width: 62rem;
+  margin-inline: auto;
+  padding: clamp(20px, 5vw, 48px) clamp(16px, 5vw, 48px);
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.heating-shell a,
+.heating-shell summary {
+  color: var(--st-link);
+  text-underline-offset: 0.22em;
+  text-decoration-color: var(--st-cover-edge);
+}
+
+.heating-shell a:hover,
+.heating-shell summary:hover {
+  color: var(--st-ink);
+}
+
+.heating-shell :focus-visible {
+  outline: 2px solid var(--st-milestone);
+  outline-offset: 4px;
+}
+
+.heating-shell h2,
+.heating-shell h3,
+.heating-shell h4,
+.heating-shell p,
+.heating-shell dl,
+.heating-shell dd {
+  margin: 0;
+}
+
+.heating-header .back-link {
+  display: inline-block;
+  padding-block: 0.4rem;
+  font-size: 0.95rem;
+}
+
+#counter-app .heating-header h1 {
+  margin: clamp(24px, 5vw, 56px) 0 0.55rem;
+  font-size: clamp(2.4rem, 5.2vw, 4rem);
+  line-height: 1.08;
+  font-weight: 560;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.heating-header p,
+.heating-shell .muted,
+.heating-shell .unknown,
+.heating-shell .report-credit,
+.heating-footer {
+  color: var(--st-muted);
+}
+
+.heating-header p {
+  max-width: 55ch;
+  font-size: clamp(1rem, 2vw, 1.16rem);
+}
+
+.heating-header {
+  padding-bottom: clamp(24px, 4vw, 40px);
+}
+
+.heating-section {
+  border-top: 1px solid var(--st-speck);
+  padding-block: clamp(24px, 4vw, 38px);
+}
+
+.heating-shell h2 {
+  font-size: clamp(1.45rem, 3.2vw, 2rem);
+  line-height: 1.18;
+  font-weight: 540;
+  text-wrap: balance;
+}
+
+.heating-shell h3 {
+  font-size: 1.15rem;
+  line-height: 1.3;
+  font-weight: 550;
+}
+
+.heating-shell h2 + .muted {
+  margin-top: 0.75rem;
+}
+
+.stations-overview,
+.repair-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(24px, 6vw, 64px);
+  row-gap: 22px;
+}
+
+.heating-shell .effective-date {
+  margin-top: 0.5rem;
+  color: var(--st-link);
+}
+
+.heating-shell .station-count {
+  margin: 0.65rem 0 0.2rem;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(4rem, 9.5vw, 6.75rem);
+  line-height: 1;
+  letter-spacing: -0.055em;
+  font-weight: 480;
+}
+
+.station-total,
+.station-causes .muted {
+  color: var(--st-muted);
+  font-size: 0.95rem;
+}
+
+.heating-shell .station-change {
+  margin-top: 0.6rem;
+  color: var(--st-temperature);
+  font-size: 0.95rem;
+}
+
+.station-count .unknown {
+  display: block;
+  padding-block: 0.5rem;
+  font-size: 1.65rem;
+  letter-spacing: normal;
+}
+
+.station-causes {
+  align-self: center;
+  border-left: 3px solid var(--st-cover-edge);
+  padding: 1rem clamp(14px, 3vw, 24px);
+  background: var(--st-road);
+}
+
+.heating-shell .heating-metrics {
+  margin-top: 0.55rem;
+}
+
+.heating-metrics > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 1rem;
+  padding-block: 0.42rem;
+  border-bottom: 1px solid var(--st-speck);
+}
+
+.heating-metrics dd {
+  font-size: 1.14rem;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+
+.heating-metrics .unknown {
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+
+.station-causes .muted {
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.heating-shell .trend-title {
+  margin: 2.25rem 0 0.35rem;
+}
+
+.heating-shell .trend-period {
+  margin-bottom: 1rem;
+  color: var(--st-muted);
+  font-size: 0.9rem;
+}
+
+.trend {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.35rem 0.65rem;
+  color: var(--st-muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-scale,
+.trend-dates {
+  display: flex;
+  justify-content: space-between;
+}
+
+.trend-scale {
+  flex-direction: column;
+  text-align: right;
+  line-height: 0.75rem;
+}
+
+.trend svg {
+  width: 100%;
+  height: clamp(7rem, 16vw, 9rem);
+  overflow: visible;
+  fill: none;
+}
+
+.trend path {
+  vector-effect: non-scaling-stroke;
+}
+
+.trend-grid {
+  stroke: var(--st-speck);
+  stroke-dasharray: 4 5;
+}
+
+.trend-line,
+.trend-points path {
+  stroke: var(--st-temperature);
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+.trend-points path {
+  stroke-width: 5;
+}
+
+.trend-dates {
+  grid-column: 2;
+}
+
+.trend-dates time:only-child {
+  margin-inline: auto;
+}
+
+.heating-shell summary {
+  width: fit-content;
+  max-width: 100%;
+  cursor: pointer;
+  padding-block: 0.55rem;
+}
+
+.heating-shell .trend-table {
+  margin-top: 0.4rem;
+}
+
+.trend-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-table th,
+.trend-table td {
+  text-align: left;
+  padding: 0.55rem 0.5rem 0.55rem 0;
+  border-bottom: 1px solid var(--st-speck);
+  font-weight: 400;
+}
+
+.trend-table th:last-child,
+.trend-table td:last-child {
+  padding-right: 0;
+}
+
+.trend-table td,
+.trend-table th[scope="col"]:not(:first-child) {
+  text-align: right;
+}
+
+.mobile-label {
+  display: none;
+}
+
+.trend-table thead {
+  color: var(--st-muted);
+  font-size: 0.9rem;
+}
+
+.heating-shell .report-credit {
+  margin-top: 0.9rem;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.repair-report {
+  padding-block: 0.3rem;
+  border-bottom: 1px solid var(--st-speck);
+}
+
+.repair-source {
+  margin-top: 1.5rem;
+}
+
+.repair-source > h3 + p {
+  margin-top: 0.6rem;
+}
+
+.repair-report ul {
+  margin: 0.6rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.repair-report:first-of-type {
+  margin-top: 0.7rem;
+}
+
+.repair-report summary {
+  font-size: 1.08rem;
+}
+
+.repair-report[open] {
+  padding-bottom: 1rem;
+}
+
+.repair-columns {
+  gap: 1.1rem clamp(24px, 6vw, 64px);
+  padding-block: 0.5rem;
+}
+
+.repair-columns h4 {
+  font-size: 1rem;
+  font-weight: 550;
+  color: var(--st-muted);
+}
+
+.municipal-links {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.heating-footer {
+  padding-block: 1rem;
+  border-top: 1px solid var(--st-speck);
+  font-size: 0.88rem;
+}
+
+@media (max-width: 620px) {
+  #counter-app .heating-header h1 {
+    font-size: clamp(1.9rem, 8vw, 2.4rem);
+  }
+
+  .stations-overview,
+  .repair-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trend-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .trend-table tbody tr {
+    display: grid;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--st-speck);
+    padding-block: 0.9rem;
+  }
+
+  .trend-table th,
+  .trend-table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .trend-table th {
+    padding-bottom: 0.2rem;
+    font-weight: 550;
+  }
+
+  .trend-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .trend-table .mobile-label {
+    display: inline;
+    color: var(--st-muted);
+    text-align: left;
+  }
+}

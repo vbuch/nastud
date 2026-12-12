@@ -3,14 +3,103 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildSite, fetchIncidentDailyHistory, fetchIncidents, fetchTimeline, getIncidentsUrl } from "../build.mjs";
+import { buildSite, fetchHeatingData, fetchIncidentDailyHistory, fetchIncidents, fetchTimeline, getIncidentsUrl } from "../build.mjs";
 import { normalizeTimeline, presentation, serializeData } from "../data.mjs";
 import { getIncidentPath } from "../src/incident-history.js";
 import { getDailyHistoryDates } from "../src/incident-daily.js";
+import { normalizeStationSeries } from "../src/station-series.js";
 
 const fixture = JSON.parse(await readFile(new URL("./fixtures/timeline.json", import.meta.url), "utf8"));
 const incidents = JSON.parse(await readFile(new URL("./fixtures/incidents.json", import.meta.url), "utf8"));
 const pressureZones = JSON.parse(await readFile(new URL("./fixtures/incidents-pressure-zones.json", import.meta.url), "utf8"));
+
+test("the public timeline and bootstrap retain separate incident and station counts for the same day", async () => {
+  const { stationHistory } = JSON.parse(await readFile(new URL("./fixtures/heating.json", import.meta.url), "utf8"));
+  const day = stationHistory.reportDate;
+  const listing = { count: 39, observedAt: day + "T18:30:00Z" };
+  const data = { ...fixture, current: listing, daily: [...fixture.daily, { date: day, ...listing }] };
+  const outDirectory = await mkdtemp(join(tmpdir(), "nastud-station-timeline-"));
+  try {
+    const { html } = await buildSite({ data, heating: { stationHistory }, outDirectory });
+    const published = JSON.parse(await readFile(join(outDirectory, "timeline.json"), "utf8"));
+    const bootstrap = /<script id="initial-timeline" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
+    assert.deepEqual(JSON.parse(bootstrap[1]), published);
+    assert.equal(published.daily.find((row) => row.date === day).count, 39);
+    assert.equal(published.current.count, 39);
+    assert.deepEqual(published.stations.daily.find((row) => row.date === day), { date: day, without: 649 });
+    assert.deepEqual(published.stations, normalizeStationSeries(stationHistory));
+    assert.ok(!Object.hasOwn(published.stations, "repairs"));
+    assert.equal(published.stations.observedAt, stationHistory.observedAt);
+    assert.equal(published.stations.sourceReadAt, stationHistory.sourceReadAt);
+    const rebuilt = await buildSite({ data: published, outDirectory });
+    assert.deepEqual(rebuilt.timeline.stations, published.stations);
+    const missing = await buildSite({ data: published, heating: { stationHistory: null }, outDirectory });
+    assert.equal(missing.timeline.stations, null);
+    assert.deepEqual(missing.timeline.current, published.current);
+  } finally {
+    await rm(outDirectory, { recursive: true, force: true });
+  }
+});
+
+test("the municipal station series preserves missing days, unknown counts, and verified zeroes", async () => {
+  const { stationHistory } = JSON.parse(await readFile(new URL("./fixtures/heating.json", import.meta.url), "utf8"));
+  const daily = [{ date: "2026-12-07", without: null }, { date: "2026-12-09", without: 0 }];
+  const value = { ...stationHistory, daily, sourceReadAt: null };
+  assert.deepEqual(normalizeStationSeries(value).daily, daily);
+  assert.equal(normalizeStationSeries(value).sourceReadAt, null);
+  assert.equal(normalizeTimeline({ ...fixture, stations: undefined }).stations, null);
+  const invalidDaily = [
+    [daily[1], daily[0]], [daily[0], daily[0]], [{ date: "2026-02-31", without: 0 }],
+    [{ date: "2026-12-12", without: 0 }], [{ date: "2026-11-11", without: 0 }],
+    [{ date: "2026-12-09", without: -1 }], [{ date: "2026-12-09", without: "4" }],
+  ];
+  for (const invalid of invalidDaily) {
+    assert.throws(() => normalizeStationSeries({ ...value, daily: invalid }));
+  }
+  assert.throws(() => normalizeStationSeries({ ...value, sourceUrl: "https://example.test/data" }));
+  assert.throws(() => normalizeStationSeries({ ...value, observedAt: "2026-12-11" }));
+  assert.throws(() => normalizeStationSeries({ ...value, sourceReadAt: "2026-12-12T00:00:00Z" }));
+});
+
+test("publishes independent station and incident totals and municipal details only on matched pages", async () => {
+  const heating = JSON.parse(await readFile(new URL("./fixtures/heating.json", import.meta.url), "utf8"));
+  const history = JSON.parse(await readFile(new URL("./fixtures/incident-daily.json", import.meta.url), "utf8"));
+  const outDirectory = await mkdtemp(join(tmpdir(), "nastud-heating-"));
+  const options = { outDirectory, data: fixture, incidents, incidentDaily: history, heating, siteUrl: "https://example.com/preview/" };
+  try {
+    const { html, timeline } = await buildSite(options);
+    assert.match(html, /href="\.\/heating\/"/);
+    assert.equal(timeline.current.count, incidents.count);
+    assert.equal(timeline.current.observedAt, incidents.observedAt);
+    const heatingPage = await readFile(join(outDirectory, "heating/index.html"), "utf8");
+    assert.match(heatingPage, /class="station-count">649</);
+    assert.match(heatingPage, /rel="canonical" href="https:\/\/example\.com\/preview\/heating\/"/);
+    const matched = await readFile(join(outDirectory, getIncidentPath("repair"), "index.html"), "utf8");
+    assert.match(matched, /<h2>Какво съобщава общината<\/h2>/);
+    const unmatched = await readFile(join(outDirectory, getIncidentPath("oldest"), "index.html"), "utf8");
+    assert.doesNotMatch(unmatched, /<h2>Какво съобщава общината<\/h2>/);
+    const enriched = JSON.parse(await readFile(join(outDirectory, "incidents.json"), "utf8"));
+    assert.equal(enriched.municipalReports[0].incidentId, "repair");
+    await buildSite({ ...options, incidents: enriched, heating: null });
+  } finally {
+    await rm(outDirectory, { recursive: true, force: true });
+  }
+});
+
+test("heating reads use the configured origin and API key and preserve missing reports", async (context) => {
+  const paths = [];
+  context.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url.origin, "https://api.example.test");
+    assert.equal(options.headers["X-Api-Key"], "test-key");
+    assert.equal(options.redirect, "error");
+    paths.push(url.pathname);
+    const data = url.pathname.endsWith("/heating-links") ? { link: null } : { reports: [], nextCursor: null };
+    return Response.json(data);
+  });
+  const result = await fetchHeatingData("https://api.example.test/v1/sources/toplo-bg/timeline", "test-key", incidents);
+  assert.deepEqual(result, { stationHistory: null, restorations: [], municipalReports: [] });
+  assert.deepEqual(paths, ["/v1/heating-reports", "/v1/heating-reports", ...incidents.incidents.map(() => "/v1/heating-links")]);
+});
 
 test("uses yesterday for today's snapshot and preserves explicit dates for an older snapshot", () => {
   const timeline = normalizeTimeline(fixture);

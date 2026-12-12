@@ -213,7 +213,8 @@ the current listing's observation date. The build reuses that current listing
 for the final day and requests the preceding 13 dates once each for all incident
 pages. A stale current observation keeps its own date as the window's end. This
 adds at most 13 requests to the timeline and current-listing reads, plus the incident-changes query, for at most
-16 OboApp requests per publication. No request is retried automatically.
+16 OboApp requests for the listing, transitions and incident history. These
+requests have no automatic retry. Heating-report requests are described below.
 
 A dated `503` with exactly
 `{"error":"No complete incident listing is available for the requested date"}`
@@ -292,6 +293,44 @@ original timestamp. A first saved baseline can be shown separately when it
 predates retained complete captures. It cannot supply earlier positions or
 missing revisions. OboApp owns capture retention and this API extension; Na Stud
 would validate and publish the supplied public history.
+
+## Heating reports and inferred municipal links
+
+The authenticated `GET /v1/heating-reports` endpoint serves versioned records.
+Read `sofia-heating-dashboard` for `station-series`, `outages` and `teams`, and
+`toplo-bg-news` for `slides`. The [provider contract](https://github.com/vbuch/oboapp/blob/main/docs/features/public-api.md#sofia-heating-reports)
+describes the dataset-specific fields. Follow `nextCursor` even on short pages
+until the required capture and its members are known. Resolve missing members
+by their immutable IDs or intersect the complete dated results with the
+capture's `memberIds`. Archive rows include earlier versions and repeat checks.
+
+Use the municipal station publication's `status` rows for daily station counts.
+Keep its original `without`, `outages`, `planned` and `pressure` values
+independently of incident listings. Preserve the publication's reporting day,
+source URL, `sourceReadAt` when supplied and actual archive `observedAt`.
+The municipal `repaired` and `restoredPlanned` rows report addresses and can
+include effective periods, later reporting dates and a station count. Toplo's
+slide summary supplies separate repair and restored-station counts for faults
+and planned repairs. Cite the article and the slide in the selected capture.
+A missing report or metric stays unknown. A publisher can report zero.
+
+For an eligible incident, read `GET /v1/heating-links?incidentId=...` with its
+stable Toplo ID. Only a `matched` decision with supporting evidence can supply
+an outage. Read the candidate's immutable `outageReportId`, check its publisher
+outage ID and start, and select crew assignments by that outage ID from complete
+municipal rosters. Keep the original municipal `asOf`, repair stage, forecast
+and assignment dates. The optional `municipalReports` array in the public
+`incidents.json` contains just these display fields and identities. Older
+published snapshots remain readable. Citywide summaries are rendered in
+`heating/index.html`. The existing Toplo listing remains the source of the
+headline count and its entire history.
+
+The public timeline and its HTML bootstrap include the municipal series as
+`stations`. It retains the publication's `reportDate`, `sourceUrl`,
+`observedAt` and nullable `sourceReadAt`. Each `daily` entry contains a unique
+calendar `date` and the nullable `without` count. Use the same complete
+publication and 30-day window as the citywide report. Files with a missing
+or null `stations` field still display the listing and temperature history.
 
 ## Published temperature data
 

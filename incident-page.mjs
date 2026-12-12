@@ -8,6 +8,7 @@ import { formatObservedLabel } from "./src/app.js";
 import { getIncidentPath } from "./src/incident-history.js";
 import { getIncidentDetailView } from "./src/incident-view.js";
 import { formatIncidentAge, sortIncidents } from "./src/incidents.js";
+import { getMunicipalView, MUNICIPAL_MATCH_NOTE, MUNICIPAL_OUTAGES_URL } from "./src/municipal.js";
 
 const templatePath = fileURLToPath(new URL("./src/incident.html", import.meta.url));
 
@@ -22,6 +23,7 @@ function renderInitialDetail(incident, snapshot, view) {
     </li>`;
   }).join("");
   const daily = renderInitialDaily(view.daily);
+  const municipal = getMunicipalView(snapshot, incident.id);
   return `<div class="st-incident-overview">
     <section class="st-incident-deadline-card">
       <h2>Обявен срок</h2>
@@ -36,6 +38,7 @@ function renderInitialDetail(incident, snapshot, view) {
       <p class="st-incident-position-note">Подредено по начална дата, от най-старото към най-новото. Редът на отстраняване не е обявен.</p>
     </section>
   </div>
+  ${municipal ? renderInitialMunicipal(municipal) : ""}
   <section class="st-incident-progress">
     <h2>Как се промени срокът</h2>
     ${view.change === null ? "" : '<p class="st-incident-change">' + escapeHtml(view.change) + '</p><p class="st-incident-change-context">Спрямо първия срок, който видяхме.</p>'}
@@ -53,6 +56,18 @@ function renderInitialDetail(incident, snapshot, view) {
     ${view.changedStart === null ? "" : '<p class="st-incident-flag">' + escapeHtml(view.changedStart) + "</p>"}
     ${view.daily ? "" : '<p class="st-incident-history-note">Нямаме данни за предишните места в списъка.</p>'}
   </details>`;
+}
+
+function renderInitialMunicipal(facts) {
+  const rows = facts.map(([label, value]) => {
+    return "<dt>" + escapeHtml(label) + "</dt><dd>" + escapeHtml(value) + "</dd>";
+  }).join("");
+  return `<section class="st-incident-progress">
+    <h2>Какво съобщава общината</h2>
+    <dl class="st-incident-dates">${rows}</dl>
+    <p class="st-incident-history-note">${MUNICIPAL_MATCH_NOTE}</p>
+    <a class="st-incident-detail-link" data-action="municipal-source" href="${MUNICIPAL_OUTAGES_URL}">Справка на Столична община</a>
+  </section>`;
 }
 
 function renderInitialDaily(view) {

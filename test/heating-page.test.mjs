@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { renderHeatingPage } from "../heating-page.mjs";
+
+const canonicalUrl = "https://nastud.site/heating/";
+const stationCapture = {
+  reportDate: "2026-12-11",
+  observedAt: "2026-12-11T18:17:00Z",
+  sourceUrl: "https://toplo.sofia.bg/data/bulletin.json",
+};
+
+function renderDays(daily) {
+  return renderHeatingPage({
+    canonicalUrl,
+    stationHistory: { ...stationCapture, daily },
+    restorations: [],
+  });
+}
+
+test("station history distinguishes missing totals, missing dates and zero at the chart and daily table", () => {
+  const html = renderDays([
+    { date: "2026-12-02", without: 600, pressure: 333 },
+    { date: "2026-12-03", without: 500, pressure: 444 },
+    { date: "2026-12-05", without: 400 },
+    { date: "2026-12-06", without: null },
+    { date: "2026-12-07", without: 0, total: 1000, pressure: null, planned: 0, outages: 0 },
+  ]);
+  assert.match(html, /class="station-count">0<\/p>/);
+  assert.match(html, /class="trend-line" d="M[^M"]+ L[^M"]+"/);
+  assert.equal((html.match(/h0\.01/g) || []).length, 4);
+  assert.match(html, /class="muted gap-row"><th scope="row"><time datetime="2026-12-04"/);
+  assert.match(html, /class="mobile-label" aria-hidden="true">Недостатъчно налягане<\/span>444<\/td>/);
+  assert.match(html, /class="mobile-label" aria-hidden="true">Планови ремонти<\/span>0<\/td>/);
+  assert.match(html, /Недостатъчно налягане<\/dt><dd><span class="unknown">Няма данни/);
+  assert.doesNotMatch(html, /class="station-change"/);
+  assert.match(html, /datetime="2026-12-11T18:17:00Z"/);
+  assert.match(html, /href="https:\/\/toplo\.sofia\.bg\/data\/bulletin\.json"/);
+});
+
+test("the latest station comparison requires consecutive known day totals", () => {
+  const first = { date: "2026-12-02", without: 10 };
+  assert.match(renderDays([first, { date: "2026-12-03", without: 6 }]), /С 4 по-малко спрямо <time datetime="2026-12-02"/);
+  assert.match(renderDays([first, { date: "2026-12-03", without: 12 }]), /С 2 повече спрямо/);
+  assert.match(renderDays([first, { date: "2026-12-03", without: 10 }]), /Същият брой като на/);
+  assert.doesNotMatch(renderDays([first, { date: "2026-12-04", without: 5 }]), /class="station-change"/);
+  const unknown = renderDays([first, { date: "2026-12-03", without: null }]);
+  assert.doesNotMatch(unknown, /class="station-change"/);
+  assert.match(unknown, /class="station-count"><span class="unknown">Няма данни/);
+});
+
+test("the archive timestamp stays distinct from a publisher source read", () => {
+  const stationHistory = { ...stationCapture, daily: [{ date: "2026-12-10", without: 5 }] };
+  const archived = renderHeatingPage({ canonicalUrl, stationHistory, restorations: [] });
+  assert.match(archived, /Запазено от OboApp на <time datetime="2026-12-11T18:17:00Z"/);
+  const checked = renderHeatingPage({
+    canonicalUrl,
+    stationHistory: { ...stationHistory, sourceReadAt: "2026-12-11T17:55:00Z" },
+    restorations: [],
+  });
+  assert.match(checked, /Проверка от OboApp на <time datetime="2026-12-11T17:55:00Z"/);
+  assert.doesNotMatch(checked, /Проверка от OboApp на <time datetime="2026-12-11T18:17:00Z"/);
+});
+
+test("publisher repair summaries preserve separate measures, effective dates, publication dates and source links", () => {
+  const html = renderHeatingPage({
+    canonicalUrl,
+    stationHistory: {
+      ...stationCapture,
+      daily: [],
+      repairs: [{
+        kind: "repaired",
+        from: "2026-12-04",
+        date: "2026-12-06",
+        reported: "2026-12-07",
+        addresses: ["Блок <Б>"],
+        stations: null,
+      }],
+    },
+    restorations: [{
+      effectiveDate: "2026-12-09",
+      articleDate: "2026-12-10",
+      observedAt: "2026-12-11T09:00:00Z",
+      sourceUrl: "https://toplo.bg/ref",
+      imageUrl: "https://toplo.bg/report.jpg",
+      accidentsResolved: 9,
+      stationsRestoredAfterAccidents: 46,
+      plannedRepairsResolved: null,
+      stationsRestoredAfterPlannedRepairs: 0,
+    }],
+  });
+  assert.match(html, /Данни за <time datetime="2026-12-09"/);
+  assert.match(html, /href="https:\/\/toplo.bg\/ref">Публикация на Топлофикация София<\/a> от <time datetime="2026-12-10"/);
+  assert.match(html, /href="https:\/\/toplo.bg\/report.jpg"/);
+  assert.match(html, /Отстранени аварии<\/dt><dd>9/);
+  assert.match(html, /след авария<\/dt><dd>46/);
+  assert.match(html, /Приключени планови ремонти<\/dt><dd><span class="unknown">/);
+  assert.match(html, /след планов ремонт<\/dt><dd>0/);
+  assert.match(html, /Отстранени аварии · <time datetime="2026-12-04".+ до <time datetime="2026-12-06"/);
+  assert.match(html, /Съобщено на <time datetime="2026-12-07"/);
+  assert.match(html, /<li>Блок &lt;Б&gt;<\/li>/);
+});
+
+test("an unavailable page still links to the municipal services and to the counter", () => {
+  const html = renderHeatingPage({ canonicalUrl, stationHistory: null, restorations: [] });
+  assert.match(html, /Няма налична справка за абонатните станции/);
+  assert.match(html, /Няма налична справка за приключените ремонти/);
+  assert.doesNotMatch(html, /class="station-count"|class="station-change"/);
+  for (const href of ["../", canonicalUrl, "https://toplo.sofia.bg/", "https://toplo.sofia.bg/byuletin/", "https://toplo.sofia.bg/uchilishta/"]) {
+    assert.ok(html.includes('href="' + href + '"'));
+  }
+});
