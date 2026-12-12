@@ -48,61 +48,50 @@
               <noscript><p class="st-data-notice">За пълния списък отвори <a href="https://toplo.bg/accidents-and-maintenance">сайта на Топлофикация</a>.</p></noscript>
             </div>
           </section>
-          <section class="st-timeline" aria-label="Обявени аварии, ремонти и зони, абонатни станции без топлоподаване и температура по дни">
-            <div class="st-timeline-selected" id="timeline-selected" aria-live="polite" aria-atomic="true" hidden>
-              <div class="st-selection-date">
-                <time id="timeline-selected-date"></time>
-                <span class="st-selection-time" id="timeline-selected-time"></span>
-              </div>
-              <div class="st-selection-values">
-                <div class="st-metric st-selection-incidents">
-                  <span class="st-selection-label"><span class="st-label-full">Аварии, ремонти и зони</span><span class="st-label-short" aria-hidden="true">Записи в сайта</span></span>
-                  <div class="st-selection-number">
-                    <strong id="timeline-selected-count"></strong>
-                    <span class="st-selection-unit" aria-hidden="true">бр.</span>
-                    <span class="st-selection-change" id="timeline-selected-change" title="Промяна от предходния ден" hidden>
-                      <span id="timeline-selected-delta"></span>
-                    </span>
-                  </div>
+          <div class="st-charts">
+            <section class="st-timeline" aria-labelledby="listing-chart-heading">
+              <header class="st-chart-heading">
+                <h2 id="listing-chart-heading"><a id="chart-incidents-link" aria-haspopup="dialog" aria-controls="incidents-dialog" href="#incidents">Аварии, ремонти и зони <span aria-hidden="true">→</span></a></h2>
+                <span class="st-chart-date"><time id="timeline-selected-date"></time> <span class="st-selection-time" id="timeline-selected-time"></span></span>
+              </header>
+              <div class="st-legend" id="timeline-selected" aria-live="polite" aria-atomic="true" hidden>
+                <div class="st-legend-item st-series-listings">
+                  <span class="st-legend-label">Обявени записи</span>
+                  <span><strong id="timeline-selected-count"></strong> <span id="timeline-selected-change" title="Промяна от предходния ден" hidden><span id="timeline-selected-delta"></span></span></span>
                 </div>
-                <div class="st-metric st-selection-stations" id="timeline-station-legend" hidden>
-                  <span class="st-selection-label"><span class="st-label-full">Абонатни станции без топлоподаване</span><span class="st-label-short" aria-hidden="true">Спрени станции</span></span>
-                  <div class="st-selection-number">
-                    <strong id="timeline-selected-stations"></strong>
-                    <span class="st-selection-unit" aria-hidden="true">бр.</span>
-                  </div>
-                </div>
-                <div class="st-metric st-selection-weather" id="timeline-weather-legend" hidden>
-                  <span class="st-selection-label">Температура</span>
-                  <div class="st-selection-number"><strong id="timeline-selected-temperature"></strong></div>
+                <div class="st-legend-item st-series-weather" id="timeline-weather-legend" hidden>
+                  <span class="st-legend-label">Температура</span>
+                  <strong id="timeline-selected-temperature"></strong>
                 </div>
               </div>
-              <div class="st-station-causes" id="timeline-cause-legend" role="group" aria-labelledby="timeline-cause-title" hidden>
-                <span class="st-cause-title" id="timeline-cause-title">Спрени станции по причина</span>
-                <div class="st-cause-values">
-                  <div class="st-cause-item st-cause-pressure">
-                    <span class="st-cause-label"><svg aria-hidden="true" viewBox="0 0 18 4"><path d="M1 2h16"/></svg><span class="st-label-full">Недостатъчно налягане</span><span class="st-label-short" aria-hidden="true">Ниско налягане</span></span>
-                    <strong id="timeline-selected-pressure"></strong>
-                  </div>
-                  <div class="st-cause-item st-cause-outages">
-                    <span class="st-cause-label"><svg aria-hidden="true" viewBox="0 0 18 4"><path d="M1 2h16"/></svg>Аварии</span>
-                    <strong id="timeline-selected-outages"></strong>
-                  </div>
-                  <div class="st-cause-item st-cause-planned">
-                    <span class="st-cause-label"><svg aria-hidden="true" viewBox="0 0 18 4"><path d="M1 2h16"/></svg>Планови ремонти</span>
-                    <strong id="timeline-selected-planned"></strong>
-                  </div>
-                </div>
+              <div class="st-chart" id="timeline-chart">
+                <svg class="st-chart-svg" id="timeline-svg" role="img" aria-label="Обявени записи и температура по дни"></svg>
+                <button class="st-chart-interaction" id="timeline-interaction" type="button" aria-label="Избери ден от графиката за обявените записи"></button>
+                <div class="st-chart-milestones" id="timeline-milestones"></div>
+                <p class="st-timeline-empty" id="timeline-empty">Няма данни за обявени записи.</p>
               </div>
-            </div>
-            <div class="st-chart" id="timeline-chart">
-              <svg class="st-chart-svg" id="timeline-svg" role="img" aria-label="Обявени записи, станции без топлоподаване и температура по дни"></svg>
-              <button class="st-chart-interaction" id="timeline-interaction" type="button" aria-label="Избери ден от графиката. Използвай стрелките наляво и надясно."><span class="st-sr-only">Избери ден от графиката</span></button>
-              <div class="st-chart-milestones" id="timeline-milestones"></div>
-              <p class="st-timeline-empty" id="timeline-empty">Историята ще се появи тук.</p>
-            </div>
-            <a class="st-heating-link" href="./kriza/">Кризата с парното в София <span aria-hidden="true">→</span></a>
-          </section>
+            </section>
+            <section class="st-timeline" aria-labelledby="station-chart-heading">
+              <header class="st-chart-heading">
+                <h2 id="station-chart-heading"><a href="./kriza/">Кризата с парното в София <span aria-hidden="true">→</span></a></h2>
+                <time id="station-date"></time>
+              </header>
+              <div class="st-legend st-station-legend" id="station-readout" aria-label="Брой абонатни станции по причина" role="group" aria-live="polite" aria-atomic="true" hidden>
+                <div class="st-legend-item st-series-stations"><span class="st-legend-label">Спрени станции</span><strong id="station-without"></strong></div>
+                <div class="st-legend-item st-cause-pressure"><span class="st-legend-label">Ниско налягане</span><strong id="station-pressure"></strong></div>
+                <div class="st-legend-item st-cause-outages"><span class="st-legend-label">Аварии</span><strong id="station-outages"></strong></div>
+                <div class="st-legend-item st-cause-planned"><span class="st-legend-label">Планови ремонти</span><strong id="station-planned"></strong></div>
+              </div>
+              <div class="st-chart" id="station-chart">
+                <svg class="st-chart-svg" id="station-svg" role="img" aria-label="Абонатни станции без топлоподаване по дни и причини"></svg>
+                <button class="st-chart-interaction" id="station-interaction" type="button" aria-label="Избери ден от графиката за абонатните станции"></button>
+                <div class="st-chart-milestones">
+                  <a class="st-chart-milestone" id="station-publication" target="_blank" rel="noopener noreferrer" hidden></a>
+                </div>
+                <p class="st-timeline-empty" id="station-empty">Няма данни за абонатните станции.</p>
+              </div>
+            </section>
+          </div>
         </main>
         <section class="st-street" aria-label="Улица с шахти">
           <div class="st-road-viewport">

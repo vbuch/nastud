@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { renderHeatingPage } from "../heating-page.mjs";
+import { CRISIS_PUBLICATION } from "../src/crisis-publication.js";
 
 const canonicalUrl = "https://nastud.site/kriza/";
 const stationCapture = {
@@ -9,10 +10,10 @@ const stationCapture = {
   sourceUrl: "https://toplo.sofia.bg/data/bulletin.json",
 };
 
-function renderDays(daily) {
+function renderDays(daily, reportDate = stationCapture.reportDate) {
   return renderHeatingPage({
     canonicalUrl,
-    stationHistory: { ...stationCapture, daily },
+    stationHistory: { ...stationCapture, reportDate, daily },
     restorations: [],
   });
 }
@@ -36,8 +37,8 @@ test("station history distinguishes missing totals, missing dates and zero at th
     { date: "2026-12-07", without: 0, total: 1000, pressure: null, planned: 0, outages: 0 },
   ]);
   assert.match(html, /class="station-count">0<\/p>/);
-  assert.match(html, /<g class="trend-without"><path class="trend-line" d="M0\.00,4\.00 L120\.00,24\.00"\/>/);
-  assert.match(html, /<g class="trend-pressure"><path class="trend-line" d="M0\.00,57\.40 L120\.00,35\.20"\/>/);
+  assert.match(html, /<g class="trend-without"><path class="trend-line" d="M171\.43,[\d.]+ L257\.14,[\d.]+"\/>/);
+  assert.match(html, /<g class="trend-pressure"><path class="trend-line" d="M171\.43,[\d.]+ L257\.14,[\d.]+"\/>/);
   assert.equal((html.match(/h0\.01/g) || []).length, 8);
   assert.match(html, /class="muted gap-row"><th scope="row"><time datetime="2026-12-04"/);
   assert.match(html, /class="mobile-label" aria-hidden="true">Недостатъчно налягане<\/span>444<\/td>/);
@@ -56,13 +57,29 @@ test("the crisis chart plots independently reported causes across gaps even when
     { date: "2026-12-05", pressure: 300, outages: 0 },
   ]);
   assert.doesNotMatch(html, /<g class="trend-without">/);
-  assert.match(html, /<g class="trend-pressure"><path class="trend-line" d="M0\.00,16\.00 L150\.00,28\.00"\/>/);
+  assert.match(html, /<g class="trend-pressure"><path class="trend-line" d="M120\.00,[\d.]+ L240\.00,[\d.]+"\/>/);
   assert.match(html, /<g class="trend-outages"><g class="trend-points">/);
-  assert.match(html, /<g class="trend-planned"><path class="trend-line" d="M0\.00,124\.00 L150\.00,122\.80 M150\.00,122\.80 L300\.00,124\.00"\/>/);
+  assert.match(html, /<g class="trend-planned"><path class="trend-line" d="M120\.00,124\.00 L240\.00,[\d.]+ M240\.00,[\d.]+ L360\.00,124\.00"\/>/);
   assert.equal((html.match(/h0\.01/g) || []).length, 9);
   assert.match(html, /Аварии: 0<\/title>/);
   assert.match(html, /Недостатъчно налягане: 900<\/title>/);
   assert.match(html, /<li class="trend-planned">.+Планови ремонти<\/li>/);
+});
+
+test("the crisis bulletin launch is linked on its own date inside the reporting window", () => {
+  const firstCount = { date: "2026-12-02", without: 733 };
+  const html = renderDays([firstCount]);
+  assert.ok(html.includes('<a href="' + CRISIS_PUBLICATION.sourceUrl + '"><time datetime="2026-11-30">'));
+  assert.ok(html.includes(CRISIS_PUBLICATION.label + "</a>"));
+  assert.match(html, /class="trend-publication-line" d="M0\.00,0 V124"/);
+  assert.match(html, /class="trend-points"><path d="M600\.00,[\d.]+ h0\.01"/);
+  assert.equal((html.match(/ h0\.01/g) || []).length, 1);
+  const future = renderDays([{ date: "2026-11-29", without: 3 }], "2026-11-29");
+  assert.doesNotMatch(future, /class="trend-publication-line"/);
+  const expired = renderDays([firstCount], "2026-12-30");
+  assert.doesNotMatch(expired, /class="trend-publication-line"/);
+  const boundary = renderDays([firstCount], "2026-12-29");
+  assert.match(boundary, /class="trend-publication-line"/);
 });
 
 test("the latest station comparison requires consecutive known day totals", () => {

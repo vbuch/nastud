@@ -253,6 +253,25 @@ html.heating-document,
   stroke-dasharray: 4 5;
 }
 
+.trend-publication {
+  grid-column: 2;
+}
+
+.trend-publication a {
+  position: relative;
+  left: var(--marker-x);
+  transform: translateX(calc(0% - var(--marker-x)));
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  color: var(--st-milestone);
+}
+
+.trend-publication-line {
+  stroke: var(--st-milestone);
+  stroke-dasharray: 3 4;
+}
+
 .trend-line,
 .trend-points path {
   stroke: var(--trend-color);

@@ -1,4 +1,6 @@
 import { escapeHtml } from "./data.mjs";
+import { CRISIS_PUBLICATION } from "./src/crisis-publication.js";
+import { getStationPlot } from "./src/station-chart.js";
 import { STATION_CAUSES } from "./src/station-series.js";
 
 const dayMs = 86_400_000;
@@ -76,33 +78,45 @@ function renderTrendSeries(daily, { key, label }, start, span, maximum) {
   return `<g class="trend-${key}">${lines}<g class="trend-points">${points.join("")}</g></g>`;
 }
 
-function renderTrend(daily) {
-  const measures = stationMeasures.filter(({ key }) => daily.some((day) => day[key] != null));
-  if (measures.length === 0) {
+function renderTrend(history) {
+  const plot = getStationPlot(history);
+  if (!plot) {
     return '<p class="muted">Няма данни за броя на станциите без топлоподаване през този период.</p>';
   }
-  const peak = Math.max(...daily.flatMap((day) => measures.map(({ key }) => day[key] ?? 0)));
-  const tickStep = 10 ** Math.floor(Math.log10(Math.max(peak, 1)));
-  const maximum = Math.max(2, Math.ceil(peak / (2 * tickStep)) * 2 * tickStep);
-  const first = daily[0].date;
-  const last = daily.at(-1).date;
-  const start = Date.parse(first);
-  const span = Date.parse(last) - start;
-  const series = measures.map((measure) => renderTrendSeries(daily, measure, start, span, maximum));
+  const { rows, start, end, axis, markPublication } = plot;
+  const span = end - start;
+  const first = new Date(start).toISOString().slice(0, 10);
+  const last = new Date(end).toISOString().slice(0, 10);
+  const maximum = axis.high;
+  const measures = stationMeasures.filter(({ key }) => rows.some((day) => day[key] != null));
+  const series = measures.map((measure) => renderTrendSeries(rows, measure, start, span, maximum));
   const legend = measures.map(({ key, label }) => {
     return `<li class="trend-${key}"><svg width="26" height="10" aria-hidden="true" focusable="false"><path class="trend-line" d="M2,5 H24"/></svg>${label}</li>`;
   });
   const dateLabels = first === last
     ? timeTag(first, shortDateFormat)
     : timeTag(first, shortDateFormat) + timeTag(last, shortDateFormat);
+  let markerLink = "";
+  let markerLine = "";
+  if (markPublication) {
+    const { date, label, sourceUrl } = CRISIS_PUBLICATION;
+    const fraction = span === 0 ? 0.5 : (Date.parse(date) - start) / span;
+    const x = (fraction * 600).toFixed(2);
+    markerLine = `<path class="trend-publication-line" d="M${x},0 V124"/>`;
+    markerLink = `<div class="trend-publication" style="--marker-x: ${(fraction * 100).toFixed(2)}%">
+      <a href="${escapeHtml(sourceUrl)}">${timeTag(date, shortDateFormat)} · ${escapeHtml(label)}</a>
+    </div>`;
+  }
   return `<ul class="trend-legend" aria-label="Показатели в графиката">${legend.join("")}</ul>
-  <div class="trend" aria-hidden="true">
-    <div class="trend-scale"><span>${metric(maximum)}</span><span>${metric(maximum / 2)}</span><span>0</span></div>
-    <svg viewBox="0 0 600 128" preserveAspectRatio="none" focusable="false">
+  <div class="trend">
+    ${markerLink}
+    <div class="trend-scale" aria-hidden="true"><span>${metric(maximum)}</span><span>${metric(maximum / 2)}</span><span>0</span></div>
+    <svg viewBox="0 0 600 128" preserveAspectRatio="none" focusable="false" aria-hidden="true">
       <path class="trend-grid" d="M0,4 H600 M0,64 H600 M0,124 H600"/>
+      ${markerLine}
       ${series.join("")}
     </svg>
-    <div class="trend-dates">${dateLabels}</div>
+    <div class="trend-dates" aria-hidden="true">${dateLabels}</div>
   </div>`;
 }
 
@@ -191,7 +205,7 @@ function renderStations(history) {
     </div>
     <h3 class="trend-title">Станции без топлоподаване по дни</h3>
     <p class="trend-period">Публикувани стойности за последните 30 дни до ${timeTag(history.reportDate)} Дните без данни остават празни.</p>
-    ${renderTrend(history.daily)}
+    ${renderTrend(history)}
     ${renderHistoryTable(history.daily)}
     <p class="report-credit">${sourceLink(history.sourceUrl, "Данни на Столична община")} от ${timeTag(history.reportDate)}
       ${sourceCheck(history)}</p>

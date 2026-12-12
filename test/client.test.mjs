@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { makeCountAxis, makeTimelinePath } from "../src/chart.js";
 import {
   formatComparisonText,
   formatDailyChange,
   formatObservedLabel,
   formatTemperature,
   getDataNotice,
-  getChartPoints,
   getDailyChange,
   getTimelineMilestones,
   getTimelinePoints,
@@ -14,8 +14,6 @@ import {
   getWeatherPoints,
   layoutMilestoneLabels,
   makeTemperatureAxis,
-  makeCountAxis,
-  makeTimelinePath,
   startCounter,
 } from "../src/app.js";
 
@@ -110,6 +108,7 @@ test("marks the phased heating rollout on its event date with the original annou
   assert.deepEqual(getTimelineMilestones(points, new Date("2026-11-12T12:00:00Z")), [{
     date: "2026-10-29",
     label: "Поетапно пускане на отоплението",
+    shortLabel: "Пускане на парното",
     sourceUrl: "https://toplo.bg/heating_season2627",
     announcedOn: "2026-10-28",
   }]);
@@ -193,6 +192,7 @@ test("marks the new pressure-zone data on the announcement date with the request
   assert.deepEqual(milestones[1], {
     date: "2026-12-03",
     label: "Нови данни за топлоподаването",
+    shortLabel: "Нови зони",
     description: "Топлофикация обявява зони без топлоподаване и с нарушено топлоподаване поради недостатъчно налягане.",
     sourceUrl: "https://www.facebook.com/www.toplo.bg/posts/pfbid026ye5YqP47gwLbD2D7ZDHNqG3CZK3LmQB7A7kUceDW5pvmxTZjGZegCxnNVpjpRVEl",
     announcedOn: "2026-12-03",
@@ -404,80 +404,22 @@ test("graph lines break at null values and calendar gaps", () => {
   assert.equal(makeTimelinePath(points), "M0,3 L10,0 M30,-2 M50,5");
 });
 
-test("the chart selects the union of reported days without changing the incident history or its comparisons", () => {
+test("the listings plot uses only listing counts and ends on the last listing date", () => {
   const data = {
-    current: { count: 8, observedAt: "2026-12-09T14:00:00Z" },
-    daily: [{ date: "2026-12-07", count: 4, observedAt: "2026-12-07T18:00:00Z" }],
+    current: { count: 39, observedAt: "2026-12-09T14:00:00Z" },
+    daily: [{ date: "2026-12-07", count: 38, observedAt: "2026-12-07T18:00:00Z" }],
     stations: { daily: [
-      { date: "2026-12-07", without: null },
       { date: "2026-12-08", without: 0 },
       { date: "2026-12-09", without: 805 },
-      { date: "2026-12-10", without: null },
       { date: "2026-12-11", without: 649 },
     ] },
   };
-  const points = getChartPoints(data);
-  assert.deepEqual(points.map(({ date, count, stations }) => [date, count, stations]), [
-    ["2026-12-07", 4, null],
-    ["2026-12-08", null, 0],
-    ["2026-12-09", 8, 805],
-    ["2026-12-11", null, 649],
-  ]);
-  assert.equal(getTimelineRange(points, new Date("2026-12-12T12:00:00Z")).end, "2026-12-11");
-  assert.equal(points.at(-1).observedAt, null);
+  const points = getTimelinePoints(data);
+  assert.deepEqual(points.map((point) => point.date), ["2026-12-07", "2026-12-09"]);
+  assert.equal(getTimelineRange(points, new Date("2026-12-12T12:00:00Z")).end, "2026-12-09");
+  assert.equal(points.at(-1).observedAt, data.current.observedAt);
   assert.equal(getDailyChange(points, "2026-12-09"), null);
-  assert.equal(getDailyChange(points, "2026-12-08"), null);
-  assert.deepEqual(getTimelinePoints(data).map((point) => point.date), ["2026-12-07", "2026-12-09"]);
-  const counts = makeCountAxis(points);
-  assert.ok(counts.low <= 0 && counts.high >= 805);
-});
-
-test("the station chart keeps gaps for each source and works with no current listing", () => {
-  const points = getChartPoints({
-    current: null,
-    daily: [],
-    stations: { daily: [{ date: "2026-12-08", without: null }, { date: "2026-12-09", without: 0 }] },
-  });
-  assert.deepEqual(points, [{
-    date: "2026-12-09", count: null, stations: 0, pressure: null, outages: null, planned: null,
-    observedAt: null, isCurrent: false,
-  }]);
-  const sample = [
-    { timestamp: 0, x: 0, y: 1, stationY: null },
-    { timestamp: 86400000, x: 1, y: null, stationY: 0 },
-    { timestamp: 172800000, x: 2, y: 2, stationY: 7 },
-    { timestamp: 345600000, x: 4, y: null, stationY: 5 },
-  ];
-  assert.equal(makeTimelinePath(sample), "M0,1 M2,2");
-  assert.equal(makeTimelinePath(sample, "stationY"), "M1,0 L2,7 M4,5");
-});
-
-test("the homepage selects cause-only dates and scales each station count independently", () => {
-  const points = getChartPoints({
-    current: null,
-    daily: [],
-    stations: { daily: [
-      { date: "2026-12-09", pressure: 180, outages: 0 },
-      { date: "2026-12-10", planned: 5 },
-      { date: "2026-12-11", without: 649, pressure: 517, outages: 107, planned: 25 },
-      { date: "2026-12-12", pressure: 1400 },
-    ] },
-  });
-  assert.deepEqual(points.map(({ date, count, stations, pressure, outages, planned }) => {
-    return [date, count, stations, pressure, outages, planned];
-  }), [
-    ["2026-12-09", null, null, 180, 0, null],
-    ["2026-12-10", null, null, null, null, 5],
-    ["2026-12-11", null, 649, 517, 107, 25],
-    ["2026-12-12", null, null, 1400, null, null],
-  ]);
-  const axis = makeCountAxis(points);
-  assert.equal(axis.low, 0);
-  assert.ok(axis.high >= 1400);
-  const sample = points.map((point, index) => {
-    return { ...point, x: index, timestamp: index * 86400000 };
-  });
-  assert.equal(makeTimelinePath(sample, "pressure"), "M0,180 M2,517 L3,1400");
-  assert.equal(makeTimelinePath(sample, "outages"), "M0,0 M2,107");
-  assert.equal(makeTimelinePath(sample, "planned"), "M1,5 L2,25");
+  const axis = makeCountAxis(points.map((point) => point.count));
+  assert.ok(axis.low <= 38 && axis.high >= 39 && axis.high < 50);
+  assert.deepEqual(getTimelinePoints({ ...data, current: null, daily: [] }), []);
 });
