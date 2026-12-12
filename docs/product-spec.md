@@ -17,8 +17,8 @@ deadline extensions.
 
 ## Daily history and comparison
 
-- Display a full-width daily timeline beneath the counter.
-- Start the displayed period at the earlier of 29 October 2026 and one calendar month before today's date in `Europe/Sofia`. When the previous month has fewer days, use its last day. End the period at the latest known listing or station count.
+- Display separate charts for Toplo listings and municipal substation reports beneath the counter. Each chart has its own count scale, calendar range, selection and related link.
+- Start the listings chart at the earlier of 29 October 2026 and one calendar month before today's date in `Europe/Sofia`. When the previous month has fewer days, use its last day. End the period at the latest known listing.
 - Plot daily observations in calendar order with proportional spacing. Keep missing dates as gaps.
 - Show only observations within the displayed period. Keep earlier supplied observations available for daily comparisons, and leave any period before the first available observation blank.
 - Include the latest observation for its Sofia calendar day. When a stored daily point shares that date, use the newer observation for the plotted point.
@@ -30,12 +30,12 @@ deadline extensions.
 - Make the breakdown a keyboard-accessible disclosure with both actual endpoint dates and times, number of detailed checks, repeated-appearance semantics, observed gap intervals and provider staleness when reported. Explain the usual 30-minute schedule from 07:00 through 22:30, that changes between checks may be missed, that continuity is unknown and that listing removal does not confirm restored service. Escape closes it and keeps focus on its summary. Keep it compact at desktop, phone and landscape sizes, with keyboard scrolling for long explanations.
 - When the provider returns unavailable totals, show “Няма данни за добавени и премахнати” and explain missing endpoints, missing incident details, an exceeded capture limit or missing history. Keep provider coverage in public data. Omit the breakdown when no changes response is supplied.
 - A missing historical date remains unknown. The website does not maintain or backfill its own source history.
-- Plot Toplo listings and four municipal station counts on the same numeric
-  axis. Show total substations without heat and the three reported causes:
-  low pressure, faults and planned repairs. Label the causes as counts of
-  substations. Use the same station series colors on the home and crisis
-  pages. Temperature keeps its own axis in °C.
-- Pointer, touch and keyboard selection include dates with any reported count. Show
+- Plot Toplo listings and temperature on the listings chart, with a separate
+  °C axis. Its heading opens the incident list. Plot the municipal station
+  total, low pressure, faults and planned repairs together on the crisis
+  chart. Use the same station colors and dates on the home and crisis pages.
+- Start each selection on the latest observation in its own chart. Support
+  pointer, touch and keyboard selection within that chart. Show
   “няма данни” for a missing measure, keep reported zeroes and break each line
   across its own gaps. The listing check time belongs to the listing alone.
   Selecting a chart day leaves the headline on its current listing snapshot.
@@ -62,9 +62,8 @@ deadline extensions.
 - Use Open-Meteo's ECMWF IFS historical model at Sofia city coordinates `42.6977, 23.3219`. Explain the calculated daily model averages in the footer's weather details.
 - Calculate averages from hourly temperatures at two metres above ground, grouped into `Europe/Sofia` calendar days. Require every hour in the local day, including 23-hour and 25-hour days at daylight saving changes.
 - Fetch temperature history during publication for up to the latest 366 calendar days of the incident timeline, ending at yesterday in Sofia. Keep today's unfinished daily mean unknown, even if the provider returns populated forecast hours. Leave missing and incomplete days unknown, and break the temperature line at gaps. Never move a temperature onto another date.
-- Use the same displayed dates for listings, stations and temperature. Selecting
-  a day shows its available measures with the same pointer, touch and keyboard
-  controls. Preserve each source's gaps.
+- Use the listing chart's dates for the temperature overlay. Preserve gaps in
+  weather coverage and show the available measures for the selected date.
 - Add Open-Meteo and a CC BY 4.0 licence link to the bottom credit alongside OboApp. Selecting Open-Meteo opens a small disclosure about daily averages, the ECMWF IFS model and a provider link. A hover hint points to these details. Support touch and keyboard activation; Escape closes the details and keeps focus on the label.
 - A weather request failure leaves the incident chart available. Explain unavailability in the footer details and keep missing values explicit when selecting a chart day. Browser refreshes read only the site's bundled public timeline JSON.
 - The overlay supports visual comparison of all listed accidents, repairs and heat supply zones with temperature. The count includes active listed records, so this view does not establish the number of new incidents or a causal relationship.
@@ -74,6 +73,10 @@ deadline extensions.
 - Link to `kriza/` from the timeline with “Кризата с парното в София”. Use the
   same page heading and introduce the sources with “Данни от кризисния щаб и
   от Топлофикация София.” Keep `heating/` as a static redirect for older links.
+- Mark 30 November 2026, the day Sofia Municipality began publishing its heating
+  crisis bulletin. In both station charts, include that date when it falls in
+  the 30-day reporting window. The first dated station count is 2 December.
+  Link the marker to the [municipality's announcement](https://www.sofia.bg/bg/web/guest/w/8205651).
 - Keep the listing counter, its historical series and daily changes tied to the
   complete Toplo listing.
 - Show the latest dated municipal station total and the number affected by
@@ -165,10 +168,10 @@ deadline extensions.
 
 - Use a dark charcoal background, deep red details and warm ivory text. Keep the existing CSS color tokens consistent across the site and sharing images.
 - Use the bundled Sofia Sans font with system fallbacks. Preserve its OFL license.
-- The main counter, graph and road fit in one viewport. The incident dialog supplies the longer scrollable view.
+- Place the two charts side by side on desktop and stack them on narrow phones. Keep the counter compact and let the page scroll where the charts need more height.
 - Support narrow 320px phones, common phone sizes, tablets, desktop widths and short landscape screens without clipping controls or text.
 - Give the bottom part of the page a tilted road with depth, moving circular manhole covers and varied positions.
-- On phone landscape screens, hide the road, manholes, steam and playful hint to give the chart more room. Keep the counter and chart side by side, and retain the source credits in a small footer. Restore the road in portrait.
+- On phone landscape screens, hide the road, manholes, steam and playful hint to give the charts more room. Keep the source credits in a small footer. Restore the road in portrait.
 - Tapping or clicking a cover releases steam and sends the lid into the air. Cycle playful text sounds such as “ПСССТ!”, “ФШШШШ!” and “БУМ!”.
 - The road interaction does not change real counts or records. Keep the removed pause button absent.
 - Respect reduced-motion preferences and pause background motion when the page is hidden or keyboard interaction needs a stable target.

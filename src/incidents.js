@@ -574,6 +574,7 @@ export function startIncidentPage() {
 
 export function startIncidents() {
   const openButton = document.getElementById("incidents-open");
+  const chartLink = document.getElementById("chart-incidents-link");
   const dialog = document.getElementById("incidents-dialog");
   const closeButton = document.getElementById("incidents-close");
   const sortSelect = document.getElementById("incidents-sort");
@@ -589,6 +590,7 @@ export function startIncidents() {
   let snapshot = null;
   let pendingRequest = false;
   let refreshFailed = false;
+  let returnFocus = openButton;
 
   function updateNotice() {
     notice.textContent = getIncidentsNotice(snapshot, new Date(), refreshFailed);
@@ -679,12 +681,23 @@ export function startIncidents() {
     refreshData();
   }
 
-  openButton.addEventListener("click", openList);
+  openButton.addEventListener("click", () => {
+    returnFocus = openButton;
+    openList();
+  });
+  chartLink?.addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    returnFocus = chartLink;
+    openList();
+  });
   closeButton.addEventListener("click", () => {
     dialog.close();
   });
   dialog.addEventListener("close", () => {
-    openButton.focus();
+    returnFocus.focus();
   });
   sortSelect.addEventListener("change", renderList);
   typeSelect.addEventListener("change", renderList);

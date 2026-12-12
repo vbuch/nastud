@@ -4,10 +4,11 @@
 pressure zones currently listed by Toplofikatsia Sofia. Zones identify areas
 without heat supply or with disrupted heat supply. The site combines a large
 counter, daily history, a sortable incident list and an interactive road with
-manhole covers. The home chart plots the listed records, the total number of
-substations without heat, and the station counts for low pressure, faults and
-planned repairs. Selecting a date shows the reported counts and Sofia's daily
-mean temperature.
+manhole covers. The homepage has two charts. The listing chart shows Toplo's
+records and Sofia's daily mean temperature and opens the full incident list.
+The crisis chart shows substations without heat, including counts for low
+pressure, faults and planned repairs, and links to the municipal and Toplo
+reports. Each chart has its own dates and count scale.
 
 Each current incident has a shareable page with its position, announced deadline
 and a table of daily changes from the latest 14 Sofia calendar days.
