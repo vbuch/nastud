@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { renderHeatingPage } from "../heating-page.mjs";
 
-const canonicalUrl = "https://nastud.site/heating/";
+const canonicalUrl = "https://nastud.site/kriza/";
 const stationCapture = {
   reportDate: "2026-12-11",
   observedAt: "2026-12-11T18:17:00Z",
@@ -16,6 +16,16 @@ function renderDays(daily) {
     restorations: [],
   });
 }
+
+test("the crisis report identifies its sources and shares its Bulgarian title", () => {
+  const html = renderDays([]);
+  assert.match(html, /<h1>Кризата с парното в София<\/h1>/);
+  assert.match(html, /Данни от кризисния щаб и от Топлофикация София\./);
+  assert.match(html, /<title>Кризата с парното в София \| На студ<\/title>/);
+  assert.match(html, /property="og:title" content="Кризата с парното в София \| На студ"/);
+  assert.ok(html.includes('<link rel="canonical" href="' + canonicalUrl + '">'));
+  assert.ok(html.includes('<meta property="og:url" content="' + canonicalUrl + '">'));
+});
 
 test("station history distinguishes missing totals, missing dates and zero at the chart and daily table", () => {
   const html = renderDays([

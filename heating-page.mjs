@@ -259,8 +259,26 @@ function renderRestorations(reports, history) {
   </section>`;
 }
 
+const reportHeading = "Кризата с парното в София";
+
+export function renderHeatingRedirect(canonicalUrl) {
+  return `<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${reportHeading} | На студ</title>
+    <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
+    <meta http-equiv="refresh" content="0; url=../kriza/">
+  </head>
+  <body>
+    <p><a href="../kriza/">${reportHeading}</a></p>
+  </body>
+</html>\n`;
+}
+
 export function renderHeatingPage({ stationHistory, restorations, canonicalUrl }) {
-  const title = "Топлоподаването в София | На студ";
+  const title = reportHeading + " | На студ";
   const description = "Абонатни станции без топлоподаване по дни, причини за спиране и данни за приключените ремонти в София.";
   return `<!doctype html>
 <html lang="bg" class="heating-document">
@@ -286,8 +304,8 @@ export function renderHeatingPage({ stationHistory, restorations, canonicalUrl }
       <main class="heating-shell">
         <header class="heating-header">
           <a href="../" class="back-link">← Към брояча на На студ</a>
-          <h1>Топлоподаването в София</h1>
-          <p>Оперативни справки от Столична община и Топлофикация София.</p>
+          <h1>${reportHeading}</h1>
+          <p>Данни от кризисния щаб и от Топлофикация София.</p>
         </header>
         ${renderStations(stationHistory)}
         ${renderRestorations(restorations, stationHistory)}

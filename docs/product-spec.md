@@ -70,8 +70,10 @@ deadline extensions.
 
 ## Citywide heating report
 
-- Link to `heating/` from the timeline with “Абонатни станции без топлоподаване”.
-  Keep the listing counter, its historical series and daily changes tied to the
+- Link to `kriza/` from the timeline with “Кризата с парното в София”. Use the
+  same page heading and introduce the sources with “Данни от кризисния щаб и
+  от Топлофикация София.” Keep `heating/` as a static redirect for older links.
+- Keep the listing counter, its historical series and daily changes tied to the
   complete Toplo listing. Each of the two series measures a different unit.
 - Show the latest dated municipal station total and the number affected by
   faults, planned repairs and low pressure. Show the total number of stations

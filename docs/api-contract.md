@@ -324,7 +324,7 @@ municipal rosters. Keep the original municipal `asOf`, repair stage, forecast
 and assignment dates. The optional `municipalReports` array in the public
 `incidents.json` contains just these display fields and identities. Older
 published snapshots remain readable. Citywide summaries are rendered in
-`heating/index.html`. The existing Toplo listing remains the source of the
+`kriza/index.html`. The existing Toplo listing remains the source of the
 headline count and its entire history.
 
 The public timeline and its HTML bootstrap include the municipal series as

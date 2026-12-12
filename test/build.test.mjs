@@ -68,12 +68,21 @@ test("publishes independent station and incident totals and municipal details on
   const options = { outDirectory, data: fixture, incidents, incidentDaily: history, heating, siteUrl: "https://example.com/preview/" };
   try {
     const { html, timeline } = await buildSite(options);
-    assert.match(html, /href="\.\/heating\/"/);
+    assert.match(html, /href="\.\/kriza\/">Кризата с парното в София/);
     assert.equal(timeline.current.count, incidents.count);
     assert.equal(timeline.current.observedAt, incidents.observedAt);
-    const heatingPage = await readFile(join(outDirectory, "heating/index.html"), "utf8");
+    const heatingPage = await readFile(join(outDirectory, "kriza/index.html"), "utf8");
     assert.match(heatingPage, /class="station-count">649</);
-    assert.match(heatingPage, /rel="canonical" href="https:\/\/example\.com\/preview\/heating\/"/);
+    const crisisUrl = "https://example.com/preview/kriza/";
+    assert.ok(heatingPage.includes('<link rel="canonical" href="' + crisisUrl + '">'));
+    assert.ok(heatingPage.includes('<meta property="og:url" content="' + crisisUrl + '">'));
+    const previousPage = await readFile(join(outDirectory, "heating/index.html"), "utf8");
+    assert.match(previousPage, /http-equiv="refresh" content="0;\s*url=\.\.\/kriza\/"/i);
+    assert.match(previousPage, /<a href="\.\.\/kriza\/">[^<]+<\/a>/);
+    assert.ok(previousPage.includes('<link rel="canonical" href="' + crisisUrl + '">'));
+    const sitemap = await readFile(join(outDirectory, "sitemap.xml"), "utf8");
+    assert.ok(sitemap.includes("<loc>" + crisisUrl + "</loc>"));
+    assert.doesNotMatch(sitemap, /\/heating\/<\/loc>/);
     const matched = await readFile(join(outDirectory, getIncidentPath("repair"), "index.html"), "utf8");
     assert.match(matched, /<h2>Какво съобщава общината<\/h2>/);
     const unmatched = await readFile(join(outDirectory, getIncidentPath("oldest"), "index.html"), "utf8");

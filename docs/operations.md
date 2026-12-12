@@ -60,9 +60,12 @@ without this input omit the breakdown.
 `--fetch` reads the heating datasets with the existing API key during the
 build. Visitors read static HTML and the same-origin incident snapshot.
 Use `pnpm build:fixture` for a local preview with example data, then
-`pnpm dev`. Open `http://127.0.0.1:4173/heating/` for the station history and
+`pnpm dev`. Open `http://127.0.0.1:4173/kriza/` for the crisis report and
 `http://127.0.0.1:4173/incident/cmVwYWly/` for the sample municipal assignment.
 Custom offline builds accept `--heating test/fixtures/heating.json`.
+
+Check that the home chart link and the old `/heating/` address both open
+`/kriza/`. The report's canonical URL and sitemap entry use `/kriza/`.
 
 - Station history covers the reporting day and its preceding 29 calendar days.
   The build uses the member IDs of one complete station-series publication.
@@ -88,10 +91,10 @@ Check the station date, unit, three causes and source against the municipal
 station report. The home chart consumes the same station history through
 `timeline.json` and its HTML bootstrap. This adds no upstream requests. For
 a shared date, verify the listing count against the Toplo timeline and the
-station count against the heating page. At a gap, check that the other
+station count against the crisis report. At a gap, check that the other
 series stays visible. Compare the incident headline with its own listing snapshot.
 When a dispatch repair is newer than the station totals, verify its own date
-on the heating page and the last reported station date on the home chart.
+on the crisis report and the last reported station date on the home chart.
 For a matched incident, check the municipal report date and the separate Toplo
 deadline. A difference between publishers is expected.
 
