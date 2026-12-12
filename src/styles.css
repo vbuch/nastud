@@ -680,6 +680,19 @@
     color: var(--st-ink);
     font-variant-numeric: tabular-nums;
   }
+  #counter-app .st-heating-link {
+    align-self: flex-end;
+    padding: 4px 0;
+    color: var(--st-link);
+    font-size: clamp(13px, 1.2vw, 16px);
+    line-height: 1.25;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--st-cover-edge);
+  }
+  #counter-app .st-heating-link:hover,
+  #counter-app .st-heating-link:focus-visible {
+    color: var(--st-ink);
+  }
   #counter-app .st-selection-date {
     grid-column: 2;
     grid-row: 1;

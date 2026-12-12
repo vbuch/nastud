@@ -34,7 +34,8 @@ listing's Sofia observation date. It uses the normal configured API origin and
 key. The API deployed through [OboApp PR #71](https://github.com/vbuch/oboapp/pull/71)
 is required for current-data publication. No new secrets or variables are needed.
 Together with the timeline, current list and 13 dated lists, this makes at most
-16 OboApp requests per publication.
+16 OboApp requests for the incident listing and its history. Heating reports
+require additional reads as described below.
 
 Verify `timeline.json` retains `incidentChanges` with endpoint timestamps and
 coverage. Its display `listingChanges` must match the provider totals, with
@@ -53,6 +54,40 @@ Use `--incident-changes test/fixtures/incident-changes.json` for an offline
 fixture. `pnpm build:fixture` includes this argument. The fixture has more
 transitions than endpoint differences to cover temporary records. Builds
 without this input omit the breakdown.
+
+## Citywide heating reports and municipal updates
+
+`--fetch` reads the heating datasets with the existing API key during the
+build. Visitors read static HTML and the same-origin incident snapshot.
+Use `pnpm build:fixture` for a local preview with example data, then
+`pnpm dev`. Open `http://127.0.0.1:4173/heating/` for the station history and
+`http://127.0.0.1:4173/incident/cmVwYWly/` for the sample municipal assignment.
+Custom offline builds accept `--heating test/fixtures/heating.json`.
+
+- Station history covers the reporting day and its preceding 29 calendar days.
+  The build uses the member IDs of one complete station-series publication.
+  For large archives it reads bounded date pages for that window. The maximum
+  is 93 station requests. Smaller captures usually need only a few.
+- Toplo slides cover four calendar days ending on the latest complete article
+  date. The build looks up the latest complete article for each day, reuses
+  immutable records already read, and allows up to 24 requests in total.
+- The build asks for one link decision per accident or repair with a known
+  start, then reads the municipal outage version cited by a match. When a
+  decision predates the current Toplo capture, the current address must still
+  support the recorded worksite, building number and entrance. All matched
+  incidents share crew lookups for the latest roster date and the preceding
+  two calendar dates. Each roster lookup allows up to 24 requests.
+- The client requests up to 100 records per page. It handles short pages with
+  continuation cursors and fails on an incomplete required capture. A heating
+  request that receives HTTP 429 with a valid `Retry-After` of 1 to 60 seconds
+  waits and retries once. Transport errors, invalid data and exhausted limits
+  stop the publication and preserve the previous site. A successful lookup may
+  return no report, no match or an unknown measure.
+
+Check the station date, unit, three causes and source against the municipal
+station report. Compare the incident headline with its own listing snapshot.
+For a matched incident, check the municipal report date and the separate Toplo
+deadline. A difference between publishers is expected.
 
 ## Pressure zone categories
 
@@ -139,7 +174,7 @@ requested day. Each row keeps its actual source-check timestamp.
 
 There are at most 13 dated requests plus the existing timeline and current
 listing requests. With the incident-changes request, publication uses at most
-16 OboApp requests. Each request
+16 OboApp requests for these incident datasets. Each request
 uses the configured `X-Api-Key`, the same HTTPS and redirect restrictions, a
 15-second timeout and the existing 1 MB response limit. Requests have no
 automatic retry. Weather is a separate public request.

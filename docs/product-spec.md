@@ -57,6 +57,28 @@ deadline extensions.
 - A weather request failure leaves the incident chart available. Explain unavailability in the footer details and keep missing values explicit when selecting a chart day. Browser refreshes read only the site's bundled public timeline JSON.
 - The overlay supports visual comparison of all listed accidents, repairs and heat supply zones with temperature. The count includes active listed records, so this view does not establish the number of new incidents or a causal relationship.
 
+## Citywide heating report
+
+- Link to `heating/` from the timeline with “Абонатни станции без топлоподаване”.
+  Keep the listing counter, its historical series and daily changes tied to the
+  complete Toplo listing. Each of the two series measures a different unit.
+- Show the latest dated municipal station total and the number affected by
+  faults, planned repairs and low pressure. Show the total number of stations
+  when the source provides it. Calculate a daily change only between known
+  totals on consecutive dates in this series.
+- Use the latest complete municipal station report. Show up to 30 calendar days
+  ending on its report date. Keep the chart line broken across missing dates,
+  preserve missing values, and provide daily numbers in a keyboard-accessible
+  table. Show the publisher, the source date, and the source-read time when
+  available. Identify an archive timestamp as such.
+- Show recent Toplo reports with separate counts for faults repaired, planned
+  work completed and stations restored after each. Keep the effective date,
+  publication date and link to the original slide. Show the municipality's
+  latest repair address lists for the same station-history window with their
+  reported periods. A list of addresses supplies no repair or station count.
+- Link to the municipal map, the education lookup and the crisis bulletin.
+  Keep station and restoration reports readable in the initial HTML at 320px.
+
 ## Full incident list
 
 - Keep the compact main view and open the full list from “Аварии, ремонти и зони” in the heading. Keep the heading text stable after data refreshes. Include the Toplo source link in the dialog and the no-JavaScript fallback.
@@ -86,6 +108,13 @@ deadline extensions.
 - Show position and total as a smaller secondary card across the complete current listing of all four categories, sorted by oldest reported start with the same stable tie ordering as the list. Use the plain label “Място в списъка”, explain the date ordering and state that the repair order is unknown.
 - Keep this comparable position independent of the list's selected sort and type filter. A missing incident has no current position.
 - Show the signed calendar days from the source-check date in Sofia to the current estimate's source calendar date. A passed estimate is overdue; an unknown estimate stays unknown.
+- When OboApp supplies a matching municipal outage, show “Какво съобщава общината”
+  with the dated municipal repair stage, forecast and available crew assignments.
+  Explain that OboApp inferred the match from the address and reported start.
+  Preserve the municipal report's date precision and the original Toplo deadline
+  history. Show only assignments explicitly linked to this municipal outage.
+  Omit the section when the match is absent, uncertain or belongs to another
+  occurrence. A missing crew assignment leaves attendance unknown.
 - Under “Как се промени срокът”, compare the first and latest checks in two readable cards. Each card separates the check date from the announced deadline and describes days remaining or overdue in ordinary Bulgarian. Show the net difference from the first captured estimate above the cards. Stack cards on narrow screens.
 - Keep the first-versus-current cards separate from the daily history. Explain that the daily samples can omit changes made within a day. When only the current check is known, say so.
 - Use the latest 14 Sofia calendar days as the daily history window, ending on the current listing's observation date. Reuse that current capture for the final day and use OboApp's last complete capture from each preceding day. Start each incident's chronological table at the first available daily capture in that window that contains its stable ID. Under “Промени по дни”, retain this first row and then show changes in listing state, position, complete-list total or announced deadline's source calendar date. A later check time and the natural days-remaining countdown do not add rows.

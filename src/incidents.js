@@ -2,6 +2,7 @@ import { formatObservedLabel, getSofiaDateKey } from "./app.js";
 import { getIncidentPath } from "./incident-history.js";
 import { getIncidentDetailView } from "./incident-view.js";
 import { normalizeIncidentDailyHistory } from "./incident-daily.js";
+import { getMunicipalView, MUNICIPAL_MATCH_NOTE, MUNICIPAL_OUTAGES_URL, normalizeMunicipalReports } from "./municipal.js";
 import { formatIncidentTypeCounts, getIncidentTypeLabel, isIncidentType } from "./incident-types.js";
 
 const SOURCE_URL = "https://toplo.bg/accidents-and-maintenance";
@@ -92,7 +93,7 @@ export function normalizeIncidents(input) {
       firstEstimatedEnd: nullableTimestamp(value.firstEstimatedEnd),
     };
   });
-  return {
+  const listing = {
     sourceType: "toplo-bg",
     locality: "bg.sofia",
     sourceUrl: SOURCE_URL,
@@ -100,6 +101,10 @@ export function normalizeIncidents(input) {
     count: input.count,
     incidents,
   };
+  if (input.municipalReports !== undefined) {
+    listing.municipalReports = normalizeMunicipalReports(input.municipalReports, listing);
+  }
+  return listing;
 }
 
 function timestamp(value) {
@@ -338,6 +343,22 @@ function renderMore(incident, observedAt, view) {
   return more;
 }
 
+function renderMunicipal(facts) {
+  const section = element("section", "st-incident-progress");
+  section.append(element("h2", "", "Какво съобщава общината"));
+  const details = element("dl", "st-incident-dates");
+  for (const [label, value] of facts) {
+    details.append(element("dt", "", label), element("dd", "", value));
+  }
+  section.append(details);
+  section.append(element("p", "st-incident-history-note", MUNICIPAL_MATCH_NOTE));
+  const source = element("a", "st-incident-detail-link", "Справка на Столична община");
+  source.href = MUNICIPAL_OUTAGES_URL;
+  source.dataset.action = "municipal-source";
+  section.append(source);
+  return section;
+}
+
 function renderDaily(view) {
   const section = element("section", "st-incident-daily");
   section.append(element("h2", "", "Промени по дни"));
@@ -444,7 +465,13 @@ export function startIncidentPage() {
     });
     const more = renderMore(incident, snapshot.observedAt, view);
     more.open = moreWasOpen;
-    const sections = [renderOverview(view), renderProgress(view)];
+    const sections = [renderOverview(view)];
+    const municipal = getMunicipalView(snapshot, incident.id);
+    const sourceHadFocus = document.activeElement?.dataset?.action === "municipal-source";
+    if (municipal) {
+      sections.push(renderMunicipal(municipal));
+    }
+    sections.push(renderProgress(view));
     if (view.daily) {
       sections.push(renderDaily(view.daily));
     }
@@ -452,6 +479,8 @@ export function startIncidentPage() {
     detail.replaceChildren(...sections);
     if (moreHadFocus) {
       more.children[0].focus({ preventScroll: true });
+    } else if (sourceHadFocus && municipal) {
+      detail.querySelector('[data-action="municipal-source"]').focus({ preventScroll: true });
     }
   }
 

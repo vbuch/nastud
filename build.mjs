@@ -3,6 +3,7 @@ import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { setTimeout as delay } from "node:timers/promises";
 import { escapeHtml, normalizeTimeline, presentation, serializeData, sofiaDate } from "./data.mjs";
 import { formatListingChanges, formatListingChangesDetails } from "./src/app.js";
 import { renderShareImage } from "./share-image.mjs";
@@ -11,10 +12,14 @@ import { fetchWeather } from "./weather.mjs";
 import { buildIncidentPages } from "./incident-page.mjs";
 import { getDailyHistoryDates, normalizeIncidentDailyHistory } from "./src/incident-daily.js";
 import { normalizeIncidentChanges, getObservedListingChanges } from "./src/incident-changes.js";
+import { renderHeatingPage } from "./heating-page.mjs";
+import { fetchRestorations, fetchStationHistory, normalizeRestorations, normalizeStationHistory } from "./heating-reports.mjs";
+import { fetchMunicipalIncidents } from "./municipal-incidents.mjs";
+import { normalizeMunicipalReports } from "./src/municipal.js";
 
 const directory = dirname(fileURLToPath(import.meta.url));
 
-async function fetchApiJson(url, apiKey, label, { allowDailyGap = false } = {}) {
+async function fetchApiJson(url, apiKey, label, { allowDailyGap = false, retryRateLimit = false } = {}) {
   const target = new URL(url);
   if (target.protocol !== "https:" && !(target.protocol === "http:" && ["localhost", "127.0.0.1"].includes(target.hostname))) {
     throw new Error("The " + label + " API must use HTTPS");
@@ -25,11 +30,22 @@ async function fetchApiJson(url, apiKey, label, { allowDailyGap = false } = {}) 
   if (!apiKey) {
     throw new Error("COUNTER_API_KEY is required to fetch the " + label);
   }
-  const response = await fetch(target, {
-    headers: { "X-Api-Key": apiKey, Accept: "application/json" },
-    redirect: "error",
-    signal: AbortSignal.timeout(15000),
-  });
+  function request() {
+    return fetch(target, {
+      headers: { "X-Api-Key": apiKey, Accept: "application/json" },
+      redirect: "error",
+      signal: AbortSignal.timeout(15000),
+    });
+  }
+  let response = await request();
+  if (retryRateLimit && response.status === 429) {
+    const seconds = Number(response.headers.get("Retry-After"));
+    if (Number.isInteger(seconds) && seconds >= 1 && seconds <= 60) {
+      await response.body?.cancel();
+      await delay(seconds * 1000);
+      response = await request();
+    }
+  }
   if (!response.ok && !(allowDailyGap && response.status === 503)) {
     throw new Error(label + " API returned HTTP " + response.status);
   }
@@ -84,6 +100,20 @@ export async function fetchIncidents(timelineUrl, apiKey) {
   return normalizeIncidents(await fetchApiJson(getIncidentsUrl(timelineUrl), apiKey, "incidents"));
 }
 
+export async function fetchHeatingData(timelineUrl, apiKey, incidents) {
+  const { origin } = new URL(getIncidentsUrl(timelineUrl));
+  function readReport(url) {
+    if (new URL(url).origin !== origin) {
+      throw new Error("Heating requests must use the configured API origin");
+    }
+    return fetchApiJson(url, apiKey, "heating reports", { retryRateLimit: true });
+  }
+  const stationHistory = await fetchStationHistory(origin, readReport);
+  const restorations = await fetchRestorations(origin, readReport);
+  const municipalReports = await fetchMunicipalIncidents(timelineUrl, incidents, readReport);
+  return { stationHistory, restorations, municipalReports };
+}
+
 export async function fetchIncidentChanges(timelineUrl, apiKey, snapshot) {
   const url = new URL(getIncidentsUrl(timelineUrl));
   url.pathname = url.pathname.replace(/\/incidents$/, "/incident-changes");
@@ -123,6 +153,7 @@ export async function buildSite({
   incidents = null,
   incidentDaily = null,
   incidentChanges = null,
+  heating = null,
   weather,
   fetchWeatherHistory = false,
   outDirectory = resolve(directory, "dist"),
@@ -139,12 +170,31 @@ export async function buildSite({
   }
   const incidentListing = incidents === null ? null : normalizeIncidents(incidents);
   const history = incidentDaily === null ? null : normalizeIncidentDailyHistory(incidentDaily);
+  const historyEnd = history?.daily.at(-1)?.snapshot;
   if (history && (
     !incidentListing
     || history.endDate !== sofiaDate(incidentListing.observedAt)
-    || JSON.stringify(history.daily.at(-1).snapshot) !== JSON.stringify(incidentListing)
+    || historyEnd?.observedAt !== incidentListing.observedAt
+    || JSON.stringify(historyEnd.incidents) !== JSON.stringify(incidentListing.incidents)
   )) {
     throw new Error("Daily incident history must end with the current complete capture");
+  }
+  const heatingUrl = new URL("heating/", canonical).href;
+  if (heating !== null && (typeof heating !== "object" || Array.isArray(heating))) {
+    throw new Error("Invalid heating report data");
+  }
+  const stationHistory = normalizeStationHistory(heating?.stationHistory ?? null);
+  const restorations = normalizeRestorations(heating?.restorations ?? []);
+  if (heating?.municipalReports !== undefined) {
+    if (!Array.isArray(heating.municipalReports)) {
+      throw new Error("Invalid municipal incident reports");
+    }
+    if (!incidentListing && heating.municipalReports.length > 0) {
+      throw new Error("Municipal incident reports require a current incident listing");
+    }
+    if (incidentListing) {
+      incidentListing.municipalReports = normalizeMunicipalReports(heating.municipalReports, incidentListing);
+    }
   }
   const timelineInput = data ?? {
     sourceType: "toplo-bg",
@@ -223,11 +273,13 @@ export async function buildSite({
   });
   await cp(resolve(directory, "assets"), resolve(outDirectory, "assets"), { recursive: true });
   const incidentPages = await buildIncidentPages({ snapshot: incidentListing, history, canonical, outDirectory, now });
-  const sitemapUrls = [canonical.href, ...incidentPages].map((url) => {
+  await mkdir(resolve(outDirectory, "heating"), { recursive: true });
+  const sitemapUrls = [canonical.href, heatingUrl, ...incidentPages].map((url) => {
     return "<url><loc>" + escapeHtml(url) + "</loc></url>";
   }).join("");
   await Promise.all([
     writeFile(resolve(outDirectory, "index.html"), html),
+    writeFile(resolve(outDirectory, "heating/index.html"), renderHeatingPage({ stationHistory, restorations, canonicalUrl: heatingUrl })),
     writeFile(resolve(outDirectory, "timeline.json"), JSON.stringify(timeline)),
     writeFile(resolve(outDirectory, "incidents.json"), JSON.stringify(incidentListing)),
     writeFile(resolve(outDirectory, "incident-daily.json"), JSON.stringify(history)),
@@ -250,6 +302,7 @@ async function main() {
       "incident-daily": { type: "string" },
       "incident-changes": { type: "string" },
       weather: { type: "string" },
+      heating: { type: "string" },
       out: { type: "string" },
       "site-url": { type: "string" },
       fetch: { type: "boolean" },
@@ -285,11 +338,18 @@ async function main() {
   const weather = values.weather
     ? JSON.parse(await readFile(resolve(values.weather), "utf8"))
     : undefined;
+  let heating = null;
+  if (values.heating) {
+    heating = JSON.parse(await readFile(resolve(values.heating), "utf8"));
+  } else if (values.fetch && !values.data) {
+    heating = await fetchHeatingData(process.env.COUNTER_TIMELINE_URL, process.env.COUNTER_API_KEY, incidents);
+  }
   await buildSite({
     data,
     incidents,
     incidentDaily,
     incidentChanges,
+    heating,
     weather,
     fetchWeatherHistory: Boolean(values.fetch && !values.data && !values.weather),
     outDirectory: values.out ? resolve(values.out) : undefined,

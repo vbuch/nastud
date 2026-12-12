@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildSite, fetchIncidentDailyHistory, fetchIncidents, fetchTimeline, getIncidentsUrl } from "../build.mjs";
+import { buildSite, fetchHeatingData, fetchIncidentDailyHistory, fetchIncidents, fetchTimeline, getIncidentsUrl } from "../build.mjs";
 import { normalizeTimeline, presentation, serializeData } from "../data.mjs";
 import { getIncidentPath } from "../src/incident-history.js";
 import { getDailyHistoryDates } from "../src/incident-daily.js";
@@ -11,6 +11,46 @@ import { getDailyHistoryDates } from "../src/incident-daily.js";
 const fixture = JSON.parse(await readFile(new URL("./fixtures/timeline.json", import.meta.url), "utf8"));
 const incidents = JSON.parse(await readFile(new URL("./fixtures/incidents.json", import.meta.url), "utf8"));
 const pressureZones = JSON.parse(await readFile(new URL("./fixtures/incidents-pressure-zones.json", import.meta.url), "utf8"));
+
+test("publishes independent station and incident totals and municipal details only on matched pages", async () => {
+  const heating = JSON.parse(await readFile(new URL("./fixtures/heating.json", import.meta.url), "utf8"));
+  const history = JSON.parse(await readFile(new URL("./fixtures/incident-daily.json", import.meta.url), "utf8"));
+  const outDirectory = await mkdtemp(join(tmpdir(), "nastud-heating-"));
+  const options = { outDirectory, data: fixture, incidents, incidentDaily: history, heating, siteUrl: "https://example.com/preview/" };
+  try {
+    const { html, timeline } = await buildSite(options);
+    assert.match(html, /href="\.\/heating\/"/);
+    assert.equal(timeline.current.count, incidents.count);
+    assert.equal(timeline.current.observedAt, incidents.observedAt);
+    const heatingPage = await readFile(join(outDirectory, "heating/index.html"), "utf8");
+    assert.match(heatingPage, /class="station-count">649</);
+    assert.match(heatingPage, /rel="canonical" href="https:\/\/example\.com\/preview\/heating\/"/);
+    const matched = await readFile(join(outDirectory, getIncidentPath("repair"), "index.html"), "utf8");
+    assert.match(matched, /<h2>Какво съобщава общината<\/h2>/);
+    const unmatched = await readFile(join(outDirectory, getIncidentPath("oldest"), "index.html"), "utf8");
+    assert.doesNotMatch(unmatched, /<h2>Какво съобщава общината<\/h2>/);
+    const enriched = JSON.parse(await readFile(join(outDirectory, "incidents.json"), "utf8"));
+    assert.equal(enriched.municipalReports[0].incidentId, "repair");
+    await buildSite({ ...options, incidents: enriched, heating: null });
+  } finally {
+    await rm(outDirectory, { recursive: true, force: true });
+  }
+});
+
+test("heating reads use the configured origin and API key and preserve missing reports", async (context) => {
+  const paths = [];
+  context.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url.origin, "https://api.example.test");
+    assert.equal(options.headers["X-Api-Key"], "test-key");
+    assert.equal(options.redirect, "error");
+    paths.push(url.pathname);
+    const data = url.pathname.endsWith("/heating-links") ? { link: null } : { reports: [], nextCursor: null };
+    return Response.json(data);
+  });
+  const result = await fetchHeatingData("https://api.example.test/v1/sources/toplo-bg/timeline", "test-key", incidents);
+  assert.deepEqual(result, { stationHistory: null, restorations: [], municipalReports: [] });
+  assert.deepEqual(paths, ["/v1/heating-reports", "/v1/heating-reports", ...incidents.incidents.map(() => "/v1/heating-links")]);
+});
 
 test("uses yesterday for today's snapshot and preserves explicit dates for an older snapshot", () => {
   const timeline = normalizeTimeline(fixture);

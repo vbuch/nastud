@@ -1,0 +1,73 @@
+{
+  "stationHistory": {
+    "reportDate": "2026-12-11",
+    "observedAt": "2026-12-11T16:00:00.000Z",
+    "sourceReadAt": "2026-12-11T15:59:58.000Z",
+    "sourceUrl": "https://toplo.sofia.bg/data/bulletin.json",
+    "daily": [
+      { "date": "2026-12-02", "total": 17985, "withHeating": 17252, "without": 733, "outages": 288, "planned": 31, "pressure": 414 },
+      { "date": "2026-12-03", "total": 17985, "withHeating": 17287, "without": 698, "outages": 187, "planned": 20, "pressure": 491 },
+      { "date": "2026-12-04", "total": 17985, "withHeating": 17231, "without": 754, "outages": 217, "planned": 20, "pressure": 517 },
+      { "date": "2026-12-07", "total": 17985, "withHeating": 17217, "without": 768, "outages": 191, "planned": 22, "pressure": 555 },
+      { "date": "2026-12-08", "total": 17985, "withHeating": 17180, "without": 805, "outages": 187, "planned": 20, "pressure": 598 },
+      { "date": "2026-12-09", "total": 17985, "withHeating": 17209, "without": 776, "outages": 200, "planned": 20, "pressure": 556 },
+      { "date": "2026-12-11", "total": 17985, "withHeating": 17336, "without": 649, "outages": 107, "planned": 25, "pressure": 517 }
+    ],
+    "repairs": [
+      {
+        "kind": "repaired",
+        "date": "2026-12-11",
+        "from": "2026-12-11",
+        "reported": null,
+        "addresses": [
+          "ул. Врабча № 10",
+          "пл. Света Неделя № 6",
+          "ж.к. Дианабад, бл. 13А",
+          "ж.к. Младост-3, бл. 332",
+          "ж.к. Младост-2, бл. 246",
+          "ул. Черковна № 75А",
+          "ж.к. Изток, ул. Фредерик Жолио-Кюри № 8 (стол на 119 СУ)"
+        ],
+        "stations": null
+      },
+      {
+        "kind": "restoredPlanned",
+        "date": "2026-12-03",
+        "from": null,
+        "reported": null,
+        "addresses": [
+          "бул. „Цариградско шосе“ - бл. 11, 13 и 14",
+          "ул. „Майор Юрий Гагарин“ - бл. 15, 17, 18, 20 и № 28, бл. 97 и 98",
+          "ул. „Атанас Далчев“ - бл. 16"
+        ],
+        "stations": null
+      }
+    ]
+  },
+  "restorations": [
+    {
+      "effectiveDate": "2026-12-09",
+      "articleDate": "2026-12-10",
+      "observedAt": "2026-12-11T15:00:00.000Z",
+      "sourceUrl": "https://toplo.bg/ref_1012",
+      "imageUrl": "https://toplo.bg/media/новини/1012as2.jpg",
+      "accidentsResolved": 9,
+      "stationsRestoredAfterAccidents": 63,
+      "plannedRepairsResolved": 1,
+      "stationsRestoredAfterPlannedRepairs": 5
+    }
+  ],
+  "municipalReports": [
+    {
+      "incidentId": "repair",
+      "outageId": "example-tintyava-5",
+      "reportDate": "2026-11-11",
+      "asOf": "2026-11-11T14:00:00+02:00",
+      "stage": "Изкопни дейности",
+      "forecast": "2026-11-22T18:00:00+02:00",
+      "crews": [
+        { "date": "2026-11-11", "work": "Подмяна на участък от тръбопровода" }
+      ]
+    }
+  ]
+}
