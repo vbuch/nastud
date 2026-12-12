@@ -85,8 +85,9 @@ deadline extensions.
 - Show recent Toplo reports with separate counts for faults repaired, planned
   work completed and stations restored after each. Keep the effective date,
   publication date and link to the original slide. Show the municipality's
-  latest repair address lists for the same station-history window with their
-  reported periods. A list of addresses supplies no repair or station count.
+  latest repair address lists since the start of the station-history window
+  with their reported periods. A dispatch update can follow the last station
+  count. A list of addresses supplies no repair or station count.
 - Link to the municipal map, the education lookup and the crisis bulletin.
   Keep station and restoration reports readable in the initial HTML at 320px.
 

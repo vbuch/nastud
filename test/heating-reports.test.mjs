@@ -111,7 +111,11 @@ test("a season-long manifest queries only the last 30 publication days and check
   const boundary = station("boundary", "2026-11-12", { without: 5 });
   const outside = station("outside", "2026-11-11", { without: 456 });
   const removed = station("removed", publicationDate, { without: 200 });
-  const manifest = stationCapture([...ids, boundary.id, outside.id]);
+  const repair = {
+    ...station("repair", "2026-12-12"), itemKey: "repaired:2026-12-12",
+    payload: { kind: "repaired", date: "2026-12-12", addresses: ["ж.к. Дружба-2, бл. 290"] },
+  };
+  const manifest = stationCapture([...ids, boundary.id, outside.id, repair.id]);
   const requestedDates = [];
   const result = await fetchStationHistory(origin, async (url) => {
     assert.equal(url.searchParams.has("id"), false);
@@ -124,12 +128,32 @@ test("a season-long manifest queries only the last 30 publication days and check
       return response(date === publicationDate ? [manifest, removed] : []);
     }
     const cursor = url.searchParams.get("cursor");
-    return response([manifest], cursor === null ? "page1" : cursor + "x");
+    const records = cursor === null ? [repair, manifest] : [manifest];
+    return response(records, cursor === null ? "page1" : cursor + "x");
   });
   assert.deepEqual(result.daily.map((row) => row.date), [boundary.reportDate]);
+  assert.equal(result.repairs[0].date, repair.reportDate);
   assert.equal(requestedDates.length, 30);
   assert.equal(requestedDates[0], publicationDate);
   assert.equal(requestedDates.at(-1), boundary.reportDate);
+});
+
+test("a dispatch repair can follow the last station total within the same bulletin", async () => {
+  const total = station("last-total", publicationDate, { without: 649 });
+  const repair = {
+    ...station("next-day-repair", "2026-12-12"), itemKey: "repaired:2026-12-12",
+    payload: { kind: "repaired", date: "2026-12-12", from: "2026-12-12", addresses: ["ж.к. Дружба-2, бл. 290"] },
+  };
+  const capture = { ...stationCapture([total.id, repair.id]), observedAt: "2026-12-12T08:00:00Z" };
+  repair.observedAt = capture.observedAt;
+  const history = await fetchStationHistory(origin, async () => {
+    return response([repair, capture, total]);
+  });
+  assert.equal(history.reportDate, publicationDate);
+  assert.deepEqual(history.daily.map((row) => [row.date, row.without]), [[publicationDate, 649]]);
+  assert.equal(history.repairs[0].date, repair.reportDate);
+  assert.deepEqual(history.repairs[0].addresses, repair.payload.addresses);
+  assert.equal(history.repairs[0].stations, null);
 });
 
 test("municipal repairs preserve reported dates, intervals, addresses and nullable aggregate counts", async () => {

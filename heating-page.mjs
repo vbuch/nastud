@@ -216,7 +216,7 @@ function renderMunicipalRepairs(history) {
   return `<div class="repair-source">
     <h3>Справки на Столична община</h3>
     ${entries.join("")}
-    <p class="report-credit">${sourceLink(history.sourceUrl, "Данни на Столична община")} от ${timeTag(history.reportDate)}
+    <p class="report-credit">${sourceLink(history.sourceUrl, "Данни на Столична община")}.
       ${sourceCheck(history)}</p>
   </div>`;
 }
