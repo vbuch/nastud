@@ -6,6 +6,7 @@ import {
   formatObservedLabel,
   formatTemperature,
   getDataNotice,
+  getChartPoints,
   getDailyChange,
   getTimelineMilestones,
   getTimelinePoints,
@@ -13,6 +14,7 @@ import {
   getWeatherPoints,
   layoutMilestoneLabels,
   makeTemperatureAxis,
+  makeCountAxis,
   makeTimelinePath,
   startCounter,
 } from "../src/app.js";
@@ -400,4 +402,49 @@ test("graph lines break at null values and calendar gaps", () => {
     { timestamp: 5 * day, x: 50, y: 5 },
   ];
   assert.equal(makeTimelinePath(points), "M0,3 L10,0 M30,-2 M50,5");
+});
+
+test("the chart selects the union of reported days without changing the incident history or its comparisons", () => {
+  const data = {
+    current: { count: 8, observedAt: "2026-12-09T14:00:00Z" },
+    daily: [{ date: "2026-12-07", count: 4, observedAt: "2026-12-07T18:00:00Z" }],
+    stations: { daily: [
+      { date: "2026-12-07", without: null },
+      { date: "2026-12-08", without: 0 },
+      { date: "2026-12-09", without: 805 },
+      { date: "2026-12-10", without: null },
+      { date: "2026-12-11", without: 649 },
+    ] },
+  };
+  const points = getChartPoints(data);
+  assert.deepEqual(points.map(({ date, count, stations }) => [date, count, stations]), [
+    ["2026-12-07", 4, null],
+    ["2026-12-08", null, 0],
+    ["2026-12-09", 8, 805],
+    ["2026-12-11", null, 649],
+  ]);
+  assert.equal(getTimelineRange(points, new Date("2026-12-12T12:00:00Z")).end, "2026-12-11");
+  assert.equal(points.at(-1).observedAt, null);
+  assert.equal(getDailyChange(points, "2026-12-09"), null);
+  assert.equal(getDailyChange(points, "2026-12-08"), null);
+  assert.deepEqual(getTimelinePoints(data).map((point) => point.date), ["2026-12-07", "2026-12-09"]);
+  const counts = makeCountAxis(points);
+  assert.ok(counts.low <= 0 && counts.high >= 805);
+});
+
+test("the station chart keeps gaps for each source and works with no current listing", () => {
+  const points = getChartPoints({
+    current: null,
+    daily: [],
+    stations: { daily: [{ date: "2026-12-08", without: null }, { date: "2026-12-09", without: 0 }] },
+  });
+  assert.deepEqual(points, [{ date: "2026-12-09", count: null, stations: 0, observedAt: null, isCurrent: false }]);
+  const sample = [
+    { timestamp: 0, x: 0, y: 1, stationY: null },
+    { timestamp: 86400000, x: 1, y: null, stationY: 0 },
+    { timestamp: 172800000, x: 2, y: 2, stationY: 7 },
+    { timestamp: 345600000, x: 4, y: null, stationY: 5 },
+  ];
+  assert.equal(makeTimelinePath(sample), "M0,1 M2,2");
+  assert.equal(makeTimelinePath(sample, "stationY"), "M1,0 L2,7 M4,5");
 });

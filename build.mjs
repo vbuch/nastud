@@ -206,6 +206,7 @@ export async function buildSite({
   const timeline = normalizeTimeline({
     ...timelineInput,
     weather: weather === undefined ? timelineInput.weather : weather,
+    stations: heating?.stationHistory === undefined ? timelineInput.stations : stationHistory,
     current: incidentListing
       ? { count: incidentListing.count, observedAt: incidentListing.observedAt }
       : timelineInput.current,

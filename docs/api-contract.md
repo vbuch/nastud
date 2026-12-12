@@ -325,6 +325,13 @@ published snapshots remain readable. Citywide summaries are rendered in
 `heating/index.html`. The existing Toplo listing remains the source of the
 headline count and its entire history.
 
+The public timeline and its HTML bootstrap include the municipal series as
+`stations`. It retains the publication's `reportDate`, `sourceUrl`,
+`observedAt` and nullable `sourceReadAt`. Each `daily` entry contains a unique
+calendar `date` and the nullable `without` count. Use the same complete
+publication and 30-day window as the citywide report. Files with a missing
+or null `stations` field still display the listing and temperature history.
+
 ## Published temperature data
 
 Na Stud adds optional weather data to its own published timeline. This field is

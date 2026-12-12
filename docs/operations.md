@@ -85,7 +85,11 @@ Custom offline builds accept `--heating test/fixtures/heating.json`.
   return no report, no match or an unknown measure.
 
 Check the station date, unit, three causes and source against the municipal
-station report. Compare the incident headline with its own listing snapshot.
+station report. The home chart consumes the same station history through
+`timeline.json` and its HTML bootstrap. This adds no upstream requests. For
+a shared date, verify the listing count against the Toplo timeline and the
+station count against the heating page. At a gap, check that the other
+series stays visible. Compare the incident headline with its own listing snapshot.
 For a matched incident, check the municipal report date and the separate Toplo
 deadline. A difference between publishers is expected.
 
@@ -353,10 +357,9 @@ absent from a newer complete capture must show no current position and must not
 claim confirmed resolution. A network failure must retain the last valid
 snapshot and its source-check time.
 
-For graph or footer changes, check the simple series labels and select a day
-with the arrow keys. Confirm that the compact values sit at the graph's sides
-and leave most of the section for the plot. At narrow widths, check the centered
-date, count unit and temperature unit. Values must not shift the graph when a daily
+For graph or footer changes, select a day with the arrow keys and check the
+labels for listings, substations and temperature. At narrow widths, check the
+date, count units and temperature unit. Values must not shift the graph when a daily
 comparison or temperature is missing. Verify the selected count's change arrow and amount against
 the preceding calendar day's count; a gap must omit the change. The chart has no
 visible “от вчера” caption. The main comparison below the big count uses

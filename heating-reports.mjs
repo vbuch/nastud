@@ -1,4 +1,5 @@
 import { previousDate } from "./data.mjs";
+import { STATION_HISTORY_DAYS, validateHeatingDate, validateHeatingTimestamp } from "./src/station-series.js";
 
 const MUNICIPAL_SOURCE = "sofia-heating-dashboard";
 const NEWS_SOURCE = "toplo-bg-news";
@@ -10,27 +11,9 @@ const RESTORATION_COUNTS = [
 const MAX_PAGES_PER_CAPTURE = 3;
 const MAX_REQUESTS_PER_READER = 24;
 const NEWS_DAYS = 4;
-const STATION_DAYS = 30;
 
 function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function dateKey(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)
-    || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value) {
-    throw new Error("Invalid heating report date");
-  }
-  return value;
-}
-
-function timestamp(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)
-    || !Number.isFinite(Date.parse(value))) {
-    throw new Error("Invalid heating observation time");
-  }
-  dateKey(value.slice(0, 10));
-  return value;
 }
 
 function publisherUrl(value, source) {
@@ -68,7 +51,7 @@ function captureMemberIds(summary) {
 
 function sourceReadTime(report) {
   const saved = Date.parse(report.observedAt);
-  const read = Date.parse(timestamp(report.payload.sourceReadAt ?? report.observedAt));
+  const read = Date.parse(validateHeatingTimestamp(report.payload.sourceReadAt ?? report.observedAt));
   if (read > saved) {
     throw new Error("Heating capture read time follows its save time");
   }
@@ -93,7 +76,7 @@ function latestCapture(current, candidates, source) {
 
 function reportReader(apiOrigin, fetchJson, source, dataset, stationWindow = false) {
   const records = new Map();
-  const requestLimit = stationWindow ? (STATION_DAYS + 1) * MAX_PAGES_PER_CAPTURE : MAX_REQUESTS_PER_READER;
+  const requestLimit = stationWindow ? (STATION_HISTORY_DAYS + 1) * MAX_PAGES_PER_CAPTURE : MAX_REQUESTS_PER_READER;
   let requests = 0;
   let archiveFloor;
 
@@ -116,8 +99,8 @@ function reportReader(apiOrigin, fetchJson, source, dataset, stationWindow = fal
         || (filters.id && report.id !== filters.id)) {
         throw new Error("Unexpected heating report");
       }
-      dateKey(report.reportDate);
-      timestamp(report.observedAt);
+      validateHeatingDate(report.reportDate);
+      validateHeatingTimestamp(report.observedAt);
       publisherUrl(report.sourceUrl, source);
       records.set(report.id, report);
     }
@@ -153,7 +136,7 @@ function reportReader(apiOrigin, fetchJson, source, dataset, stationWindow = fal
   async function stationMembers(summary, ids) {
     const membership = new Set(ids);
     let date = summary.reportDate;
-    for (let day = 0; day < STATION_DAYS; day += 1) {
+    for (let day = 0; day < STATION_HISTORY_DAYS; day += 1) {
       if (archiveFloor === undefined || date <= archiveFloor) {
         let cursor = null;
         for await (const page of pages({ reportDate: date })) {
@@ -171,7 +154,7 @@ function reportReader(apiOrigin, fetchJson, source, dataset, stationWindow = fal
   }
 
   async function findSummary(matches, reportDate = null) {
-    const filters = reportDate === null ? {} : { reportDate: dateKey(reportDate) };
+    const filters = reportDate === null ? {} : { reportDate: validateHeatingDate(reportDate) };
     let summary;
     let ids;
     let cursor = null;
@@ -248,9 +231,9 @@ function latestMunicipalRepairs(rows, firstDay, lastDay) {
   }
   const latest = new Map();
   for (const row of rows) {
-    const date = dateKey(row?.date);
-    const from = row.from == null ? null : dateKey(row.from);
-    const reported = row.reported == null ? null : dateKey(row.reported);
+    const date = validateHeatingDate(row?.date);
+    const from = row.from == null ? null : validateHeatingDate(row.from);
+    const reported = row.reported == null ? null : validateHeatingDate(row.reported);
     if (!["repaired", "restoredPlanned"].includes(row.kind) || (from && from > date)
       || date > lastDay
       || (row.addresses != null
@@ -273,14 +256,14 @@ export function normalizeStationHistory(value) {
   if (!isObject(value) || !Array.isArray(value.daily)) {
     throw new Error("Invalid municipal station history");
   }
-  const reportDate = dateKey(value.reportDate);
+  const reportDate = validateHeatingDate(value.reportDate);
   let firstDay = reportDate;
-  for (let index = 1; index < STATION_DAYS; index += 1) {
+  for (let index = 1; index < STATION_HISTORY_DAYS; index += 1) {
     firstDay = previousDate(firstDay);
   }
   const dates = new Set();
   const daily = value.daily.map((row) => {
-    const date = dateKey(row?.date);
+    const date = validateHeatingDate(row?.date);
     if (dates.has(date) || date > reportDate) {
       throw new Error("Unexpected municipal station history date");
     }
@@ -289,8 +272,8 @@ export function normalizeStationHistory(value) {
   }).filter((row) => row.date >= firstDay).sort((left, right) => left.date.localeCompare(right.date));
   return {
     reportDate,
-    observedAt: timestamp(value.observedAt),
-    sourceReadAt: value.sourceReadAt == null ? null : timestamp(value.sourceReadAt),
+    observedAt: validateHeatingTimestamp(value.observedAt),
+    sourceReadAt: value.sourceReadAt == null ? null : validateHeatingTimestamp(value.sourceReadAt),
     sourceUrl: publisherUrl(value.sourceUrl, MUNICIPAL_SOURCE),
     daily,
     repairs: latestMunicipalRepairs(value.repairs ?? [], firstDay, reportDate),
@@ -332,14 +315,14 @@ export function normalizeRestorations(value) {
     throw new Error("Invalid Toplo restoration reports");
   }
   const reports = value.map((record) => {
-    const effectiveDate = dateKey(record?.effectiveDate);
-    const articleDate = dateKey(record.articleDate);
+    const effectiveDate = validateHeatingDate(record?.effectiveDate);
+    const articleDate = validateHeatingDate(record.articleDate);
     if (effectiveDate > articleDate) {
       throw new Error("Restoration date follows publication date");
     }
     return {
       effectiveDate, articleDate,
-      observedAt: timestamp(record.observedAt),
+      observedAt: validateHeatingTimestamp(record.observedAt),
       sourceUrl: publisherUrl(record.sourceUrl, NEWS_SOURCE),
       imageUrl: publisherUrl(record.imageUrl, NEWS_SOURCE),
       ...counts(record, RESTORATION_COUNTS),
