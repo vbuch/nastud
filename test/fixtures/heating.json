@@ -1,8 +1,8 @@
 {
   "stationHistory": {
     "reportDate": "2026-12-11",
-    "observedAt": "2026-12-11T16:00:00.000Z",
-    "sourceReadAt": "2026-12-11T15:59:58.000Z",
+    "observedAt": "2026-12-16T16:00:00.000Z",
+    "sourceReadAt": "2026-12-16T15:59:58.000Z",
     "sourceUrl": "https://toplo.sofia.bg/data/bulletin.json",
     "daily": [
       { "date": "2026-12-02", "total": 17985, "withHeating": 17252, "without": 733, "outages": 288, "planned": 31, "pressure": 414 },
@@ -11,7 +11,8 @@
       { "date": "2026-12-07", "total": 17985, "withHeating": 17217, "without": 768, "outages": 191, "planned": 22, "pressure": 555 },
       { "date": "2026-12-08", "total": 17985, "withHeating": 17180, "without": 805, "outages": 187, "planned": 20, "pressure": 598 },
       { "date": "2026-12-09", "total": 17985, "withHeating": 17209, "without": 776, "outages": 200, "planned": 20, "pressure": 556 },
-      { "date": "2026-12-11", "total": 17985, "withHeating": 17336, "without": 649, "outages": 107, "planned": 25, "pressure": 517 }
+      { "date": "2026-12-11", "total": 17985, "withHeating": 17336, "without": 649, "outages": 107, "planned": 25, "pressure": 517 },
+      { "date": "2026-12-16", "total": 17985, "withHeating": 17225, "without": 760, "outages": 371, "planned": 21, "pressure": 368 }
     ],
     "repairs": [
       {

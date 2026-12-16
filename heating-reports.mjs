@@ -1,5 +1,7 @@
 import { previousDate } from "./data.mjs";
-import { STATION_HISTORY_DAYS, validateHeatingDate, validateHeatingTimestamp } from "./src/station-series.js";
+import {
+  STATION_HISTORY_DAYS, stationWindowEnd, validateHeatingDate, validateHeatingTimestamp,
+} from "./src/station-series.js";
 
 const MUNICIPAL_SOURCE = "sofia-heating-dashboard";
 const NEWS_SOURCE = "toplo-bg-news";
@@ -135,7 +137,16 @@ function reportReader(apiOrigin, fetchJson, source, dataset, stationWindow = fal
   // published window and intersect its rows with this exact manifest.
   async function stationMembers(summary, ids) {
     const membership = new Set(ids);
-    let date = summary.reportDate;
+    // Descending report dates put all updates newer than the bulletin before its summary.
+    const daily = [...records.values()]
+      .filter((row) => membership.has(row.id) && row.payload.kind === "status")
+      .map((row) => row.payload);
+    let date = stationWindowEnd({
+      reportDate: summary.reportDate,
+      sourceReadAt: summary.payload.sourceReadAt,
+      observedAt: summary.observedAt,
+      daily,
+    });
     for (let day = 0; day < STATION_HISTORY_DAYS; day += 1) {
       if (archiveFloor === undefined || date <= archiveFloor) {
         let cursor = null;
@@ -148,7 +159,6 @@ function reportReader(apiOrigin, fetchJson, source, dataset, stationWindow = fal
       }
       date = previousDate(date);
     }
-    // Newer dispatch repairs were read before the summary in descending date order.
     return [...records.values()].filter((row) => {
       return membership.has(row.id) && row.reportDate > date;
     });
@@ -257,23 +267,25 @@ export function normalizeStationHistory(value) {
     throw new Error("Invalid municipal station history");
   }
   const reportDate = validateHeatingDate(value.reportDate);
-  let firstDay = reportDate;
+  const observedAt = validateHeatingTimestamp(value.observedAt);
+  const sourceReadAt = value.sourceReadAt == null ? null : validateHeatingTimestamp(value.sourceReadAt);
+  let firstDay = stationWindowEnd(value);
   for (let index = 1; index < STATION_HISTORY_DAYS; index += 1) {
     firstDay = previousDate(firstDay);
   }
   const dates = new Set();
   const daily = value.daily.map((row) => {
-    const date = validateHeatingDate(row?.date);
-    if (dates.has(date) || date > reportDate) {
-      throw new Error("Unexpected municipal station history date");
+    const { date } = row;
+    if (dates.has(date)) {
+      throw new Error("Duplicate municipal station history date");
     }
     dates.add(date);
     return { date, ...counts(row, STATION_COUNTS) };
   }).filter((row) => row.date >= firstDay).sort((left, right) => left.date.localeCompare(right.date));
   return {
     reportDate,
-    observedAt: validateHeatingTimestamp(value.observedAt),
-    sourceReadAt: value.sourceReadAt == null ? null : validateHeatingTimestamp(value.sourceReadAt),
+    observedAt,
+    sourceReadAt,
     sourceUrl: publisherUrl(value.sourceUrl, MUNICIPAL_SOURCE),
     daily,
     repairs: latestMunicipalRepairs(value.repairs ?? [], firstDay),

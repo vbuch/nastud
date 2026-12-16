@@ -1,3 +1,5 @@
+import { getSofiaDateKey } from "./sofia-date.js";
+
 const DAY_MILLISECONDS = 86_400_000;
 export const STATION_HISTORY_DAYS = 30;
 export const STATION_CAUSES = [
@@ -26,6 +28,21 @@ export function validateHeatingTimestamp(value) {
   return value;
 }
 
+// Operational readings can advance while the bulletin's asOf stays unchanged.
+export function stationWindowEnd({ reportDate, daily, sourceReadAt, observedAt }) {
+  let end = reportDate;
+  for (const row of daily) {
+    const date = validateHeatingDate(row?.date);
+    if (date > end) {
+      end = date;
+    }
+  }
+  if (end > reportDate && end > getSofiaDateKey(sourceReadAt ?? observedAt)) {
+    throw new Error("Municipal station date follows the source check");
+  }
+  return end;
+}
+
 function stationCount(value) {
   if (value !== null && (!Number.isSafeInteger(value) || value < 0)) {
     throw new Error("Invalid municipal station count");
@@ -50,11 +67,12 @@ export function normalizeStationSeries(value) {
   if (sourceReadAt !== null && Date.parse(sourceReadAt) > Date.parse(observedAt)) {
     throw new Error("Invalid municipal station source read time");
   }
-  const firstDay = Date.parse(reportDate) - (STATION_HISTORY_DAYS - 1) * DAY_MILLISECONDS;
+  const end = stationWindowEnd(value);
+  const firstDay = Date.parse(end) - (STATION_HISTORY_DAYS - 1) * DAY_MILLISECONDS;
   let previousDate = "";
   const daily = value.daily.map((row) => {
-    const date = validateHeatingDate(row?.date);
-    if (date <= previousDate || date > reportDate || Date.parse(date) < firstDay) {
+    const { date } = row;
+    if (date <= previousDate || Date.parse(date) < firstDay) {
       throw new Error("Invalid municipal station observation date");
     }
     previousDate = date;

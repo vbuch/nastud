@@ -3,8 +3,10 @@ import { normalizeIncidentChanges, getObservedListingChanges } from "./incident-
 import { normalizeWeather } from "./weather.js";
 import { createStationChart } from "./station-chart.js";
 import { normalizeStationSeries } from "./station-series.js";
+import { getSofiaDateKey, SOFIA_TIME_ZONE } from "./sofia-date.js";
 
-const SOFIA_TIME_ZONE = "Europe/Sofia";
+export { getSofiaDateKey };
+
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
 const HEATING_SEASON_START = "2026-10-29";
 const TIMELINE_MILESTONES = [
@@ -25,12 +27,6 @@ const TIMELINE_MILESTONES = [
   },
 ];
 
-const dayPartsFormatter = new Intl.DateTimeFormat("en", {
-  timeZone: SOFIA_TIME_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
 const timeFormatter = new Intl.DateTimeFormat("bg-BG", {
   timeZone: SOFIA_TIME_ZONE,
   hour: "2-digit",
@@ -64,14 +60,6 @@ function isDateKey(value) {
   const timestamp = Date.parse(value + "T12:00:00Z");
   return Number.isFinite(timestamp)
     && new Date(timestamp).toISOString().slice(0, 10) === value;
-}
-
-export function getSofiaDateKey(value) {
-  const parts = dayPartsFormatter.formatToParts(new Date(value));
-  const fields = Object.fromEntries(parts.map((part) => {
-    return [part.type, part.value];
-  }));
-  return fields.year + "-" + fields.month + "-" + fields.day;
 }
 
 export function formatObservedLabel(observedAt, now = new Date()) {

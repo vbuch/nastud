@@ -106,16 +106,51 @@ test("latest municipal membership uses source read time even across pages", asyn
   await assert.rejects(fetchStationHistory(origin, async () => response([slow])), /read time/);
 });
 
-test("a season-long manifest queries only the last 30 publication days and checks membership", async () => {
-  const ids = Array.from({ length: 70 }, (_, index) => "old-" + index);
-  const boundary = station("boundary", "2026-11-12", { without: 5 });
-  const outside = station("outside", "2026-11-11", { without: 456 });
-  const removed = station("removed", publicationDate, { without: 200 });
-  const repair = {
-    ...station("repair", "2026-12-12"), itemKey: "repaired:2026-12-12",
-    payload: { kind: "repaired", date: "2026-12-12", addresses: ["ж.к. Дружба-2, бл. 290"] },
+test("a station update can follow the bulletin date without changing its metadata", async () => {
+  const outside = station("outside", "2026-11-16", { without: 456 });
+  const earlier = station("earlier", publicationDate, { without: 649 });
+  const current = station("current", "2026-12-16", { without: 760, outages: 371, planned: 21, pressure: 368 });
+  const capture = stationCapture([outside.id, earlier.id, current.id]);
+  capture.observedAt = "2026-12-16T14:00:23Z";
+  capture.payload.sourceReadAt = "2026-12-16T14:00:21Z";
+  current.observedAt = capture.observedAt;
+  const history = await fetchStationHistory(origin, async () => {
+    return response([current, capture, earlier, outside]);
+  });
+  assert.equal(history.reportDate, publicationDate);
+  assert.equal(history.observedAt, capture.observedAt);
+  assert.equal(history.sourceReadAt, capture.payload.sourceReadAt);
+  assert.deepEqual(history.daily.map((row) => [row.date, row.without]), [
+    [publicationDate, 649], ["2026-12-16", 760],
+  ]);
+  assert.deepEqual(normalizeStationHistory(history), history);
+});
+
+test("station updates are bounded by the Sofia source read day or archive day when read time is missing", () => {
+  const value = {
+    reportDate: publicationDate, sourceUrl: dashboard, observedAt: "2026-12-15T22:00:01Z",
+    daily: [{ date: "2026-12-16", without: 760 }],
   };
-  const manifest = stationCapture([...ids, boundary.id, outside.id, repair.id]);
+  const justBeforeMidnight = "2026-12-15T21:59:59Z";
+  assert.equal(normalizeStationHistory(value).daily[0].date, "2026-12-16");
+  assert.throws(() => normalizeStationHistory({ ...value, sourceReadAt: justBeforeMidnight }), /date follows the source check/);
+  assert.throws(() => normalizeStationHistory({ ...value, observedAt: justBeforeMidnight }), /date follows the source check/);
+});
+
+test("a season-long manifest queries only the latest 30 station days and checks membership", async () => {
+  const ids = Array.from({ length: 70 }, (_, index) => "old-" + index);
+  const boundary = station("boundary", "2026-11-17", { without: 5 });
+  const current = station("current", "2026-12-16", { without: 760 });
+  const removed = station("removed", "2026-12-17", { without: 200 });
+  const repair = {
+    ...station("repair", "2026-12-17"), itemKey: "repaired:2026-12-17",
+    payload: { kind: "repaired", date: "2026-12-17", addresses: ["ж.к. Дружба-2, бл. 290"] },
+  };
+  const manifest = stationCapture([...ids, boundary.id, repair.id, current.id]);
+  manifest.observedAt = "2026-12-17T09:00:00Z";
+  current.observedAt = "2026-12-16T14:00:23Z";
+  repair.observedAt = manifest.observedAt;
+  removed.observedAt = manifest.observedAt;
   const requestedDates = [];
   const result = await fetchStationHistory(origin, async (url) => {
     assert.equal(url.searchParams.has("id"), false);
@@ -125,15 +160,16 @@ test("a season-long manifest queries only the last 30 publication days and check
       if (date === boundary.reportDate) {
         return response([boundary]);
       }
-      return response(date === publicationDate ? [manifest, removed] : []);
+      return response(date === publicationDate ? [manifest] : []);
     }
     const cursor = url.searchParams.get("cursor");
-    const records = cursor === null ? [repair, manifest] : [manifest];
+    const records = cursor === null ? [removed, repair, current, manifest] : [manifest];
     return response(records, cursor === null ? "page1" : cursor + "x");
   });
-  assert.deepEqual(result.daily.map((row) => row.date), [boundary.reportDate]);
+  assert.deepEqual(result.daily.map((row) => row.date), [boundary.reportDate, current.reportDate]);
   assert.equal(result.repairs[0].date, repair.reportDate);
-  assert.equal(requestedDates.length, 30);
+  // The initial archive pages already covered the five days after the bulletin.
+  assert.equal(requestedDates.length, 25);
   assert.equal(requestedDates[0], publicationDate);
   assert.equal(requestedDates.at(-1), boundary.reportDate);
 });
@@ -233,6 +269,7 @@ test("bad dates, unsafe published links, negative counts and duplicate station d
   const value = { reportDate: publicationDate, sourceUrl: dashboard, observedAt, daily: [] };
   const row = { date: publicationDate, without: 123 };
   assert.throws(() => normalizeStationHistory({ ...value, daily: [row, row] }), /history date/);
+  assert.throws(() => normalizeStationHistory({ ...value, daily: [{ ...row, date: "2026-11-31" }] }), /date/);
   assert.throws(() => normalizeStationHistory({ ...value, daily: [{ ...row, without: -1 }] }), /count/);
   assert.throws(() => normalizeStationHistory({ ...value, reportDate: "2026-02-31" }), /date/);
   assert.throws(() => normalizeStationHistory({ ...value, observedAt: "2026-12-11" }), /time/);
