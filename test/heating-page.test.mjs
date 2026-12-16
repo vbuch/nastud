@@ -93,9 +93,35 @@ test("the latest station comparison requires consecutive known day totals", () =
   assert.match(unknown, /class="station-count"><span class="unknown">Няма данни/);
 });
 
+test("the station chart includes newer readings and credits the original bulletin date", () => {
+  const html = renderHeatingPage({
+    canonicalUrl,
+    stationHistory: {
+      ...stationCapture,
+      sourceReadAt: "2026-12-16T15:32:37Z",
+      observedAt: "2026-12-16T15:32:40Z",
+      daily: [
+        { date: "2026-12-11", without: 649 },
+        { date: "2026-12-16", without: 760, pressure: 368, outages: 371, planned: 21 },
+      ],
+    },
+    restorations: [],
+  });
+  assert.match(html, /Данни за <time datetime="2026-12-16"/);
+  assert.match(html, /class="station-count">760<\/p>/);
+  assert.doesNotMatch(html, /class="station-change"/);
+  assert.match(html, /последните 30 дни до <time datetime="2026-12-16"/);
+  assert.match(html, /class="trend-dates".+<time datetime="2026-12-16"/);
+  assert.match(html, /<tr><th scope="row"><time datetime="2026-12-16".+Общо без топлоподаване<\/span>760<\/td>/);
+  assert.match(html, /Бюлетин на Столична община<\/a> от <time datetime="2026-12-11"/);
+  assert.match(html, /Проверка от OboApp на <time datetime="2026-12-16T15:32:37Z"/);
+});
+
 test("the archive timestamp stays distinct from a publisher source read", () => {
   const stationHistory = { ...stationCapture, daily: [{ date: "2026-12-10", without: 5 }] };
   const archived = renderHeatingPage({ canonicalUrl, stationHistory, restorations: [] });
+  assert.match(archived, /Данни за <time datetime="2026-12-10"/);
+  assert.match(archived, /последните 30 дни до <time datetime="2026-12-11"/);
   assert.match(archived, /Запазено от OboApp на <time datetime="2026-12-11T18:17:00Z"/);
   const checked = renderHeatingPage({
     canonicalUrl,

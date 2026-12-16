@@ -67,9 +67,10 @@ Custom offline builds accept `--heating test/fixtures/heating.json`.
 Check that the home station chart link and the old `/heating/` address both open
 `/kriza/`. The report's canonical URL and sitemap entry use `/kriza/`.
 
-- Station history covers the reporting day and its preceding 29 calendar days.
+- Station history covers 30 calendar days ending on the later of the
+  bulletin date and the latest station reading.
   The build uses the member IDs of one complete station-series publication.
-  For large archives it reads bounded date pages for that window. The maximum
+  For large archives it reads a limited number of pages per date. The maximum
   is 93 station requests. Smaller captures usually need only a few.
 - Toplo slides cover four calendar days ending on the latest complete article
   date. The build looks up the latest complete article for each day, reuses
@@ -100,6 +101,12 @@ observation leaves the other chart on its selected day. Check the listings
 heading opens the incident dialog and Escape returns focus to that link.
 While 30 November 2026 is in the station window, both station charts show
 the linked publication marker before the first reading on 2 December.
+
+Check a bulletin dated 11 December 2026 with a station reading from 16 December
+and a source check on 16 December in Sofia. Both charts and the daily table
+should show the 16 December reading. The source credit and `stations.reportDate`
+in `timeline.json` should still show 11 December.
+
 When a dispatch repair is newer than the station totals, verify its own date
 on the crisis report and the last reported station date on the home chart.
 For a matched incident, check the municipal report date and the separate Toplo

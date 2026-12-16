@@ -8,6 +8,7 @@ import { normalizeTimeline, presentation, serializeData } from "../data.mjs";
 import { getIncidentPath } from "../src/incident-history.js";
 import { getDailyHistoryDates } from "../src/incident-daily.js";
 import { normalizeStationSeries } from "../src/station-series.js";
+import { normalizeTimeline as normalizeClientTimeline } from "../src/app.js";
 
 const fixture = JSON.parse(await readFile(new URL("./fixtures/timeline.json", import.meta.url), "utf8"));
 const incidents = JSON.parse(await readFile(new URL("./fixtures/incidents.json", import.meta.url), "utf8"));
@@ -29,6 +30,11 @@ test("the public timeline and bootstrap retain separate incident and station cou
     assert.deepEqual(published.stations.daily.find((row) => row.date === day), {
       date: day, without: 649, pressure: 517, outages: 107, planned: 25,
     });
+    assert.equal(published.stations.reportDate, "2026-12-11");
+    assert.deepEqual(published.stations.daily.at(-1), {
+      date: "2026-12-16", without: 760, pressure: 368, outages: 371, planned: 21,
+    });
+    assert.deepEqual(normalizeClientTimeline(published).stations, published.stations);
     assert.deepEqual(published.stations, normalizeStationSeries(stationHistory));
     assert.ok(!Object.hasOwn(published.stations, "repairs"));
     assert.equal(published.stations.observedAt, stationHistory.observedAt);
@@ -58,7 +64,8 @@ test("the municipal station series preserves missing days, unknown counts, and v
   assert.equal(normalizeTimeline({ ...fixture, stations: undefined }).stations, null);
   const invalidDaily = [
     [daily[1], daily[0]], [daily[0], daily[0]], [{ date: "2026-02-31", without: 0 }],
-    [{ date: "2026-12-12", without: 0 }], [{ date: "2026-11-11", without: 0 }],
+    [{ date: "2026-12-17", without: 0 }], [{ date: "2026-11-11", without: 0 }],
+    [{ date: "2026-11-16", without: 0 }, { date: "2026-12-16", without: 760 }],
     [{ date: "2026-12-09", without: -1 }], [{ date: "2026-12-09", without: "4" }],
     [{ ...daily[0], pressure: -1 }], [{ ...daily[0], outages: "7" }], [{ ...daily[0], planned: 2.5 }],
   ];
@@ -67,7 +74,7 @@ test("the municipal station series preserves missing days, unknown counts, and v
   }
   assert.throws(() => normalizeStationSeries({ ...value, sourceUrl: "https://example.test/data" }));
   assert.throws(() => normalizeStationSeries({ ...value, observedAt: "2026-12-11" }));
-  assert.throws(() => normalizeStationSeries({ ...value, sourceReadAt: "2026-12-12T00:00:00Z" }));
+  assert.throws(() => normalizeStationSeries({ ...value, sourceReadAt: "2026-12-17T00:00:00Z" }));
 });
 
 test("publishes independent station and incident totals and municipal details only on matched pages", async () => {
@@ -81,7 +88,7 @@ test("publishes independent station and incident totals and municipal details on
     assert.equal(timeline.current.count, incidents.count);
     assert.equal(timeline.current.observedAt, incidents.observedAt);
     const heatingPage = await readFile(join(outDirectory, "kriza/index.html"), "utf8");
-    assert.match(heatingPage, /class="station-count">649</);
+    assert.match(heatingPage, /class="station-count">760</);
     const crisisUrl = "https://example.com/preview/kriza/";
     assert.ok(heatingPage.includes('<link rel="canonical" href="' + crisisUrl + '">'));
     assert.ok(heatingPage.includes('<meta property="og:url" content="' + crisisUrl + '">'));

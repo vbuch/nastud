@@ -38,6 +38,17 @@ test("the bulletin marker uses its actual day within the 30-calendar-day publica
   assert.equal(before.rows.length, 1);
 });
 
+test("a station update can move the bulletin marker outside the chart window", () => {
+  const chart = getStationPlot({
+    reportDate: day(29),
+    observedAt: day(30) + "T12:00:00Z",
+    daily: [{ date: day(29), without: 7 }, { date: day(30), without: 5 }],
+  });
+  assert.equal(chart.start, Date.parse(day(29)));
+  assert.equal(chart.end, Date.parse(day(30)));
+  assert.equal(chart.markPublication, false);
+});
+
 test("a report can publish the marker after its last station measurement", () => {
   const chart = getStationPlot({ reportDate: day(1), daily: [{ date: day(-1), outages: 3 }] });
   assert.equal(chart.end, publication);

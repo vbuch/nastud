@@ -306,15 +306,20 @@ capture's `memberIds`. Archive rows include earlier versions and repeat checks.
 
 Use the municipal station publication's `status` rows for daily station counts.
 Keep its original `without`, `outages`, `planned` and `pressure` values
-independently of incident listings. Preserve the publication's reporting day,
-source URL, `sourceReadAt` when supplied and actual archive `observedAt`.
+independently of incident listings. Preserve the bulletin's `asOf` date as
+`reportDate`, along with the source URL, `sourceReadAt` when supplied and
+actual archive `observedAt`. A `status` date after `reportDate` is valid
+through the Sofia calendar day of `sourceReadAt`, or of `observedAt` when
+`sourceReadAt` is missing. The 30-day window ends on the later of
+`reportDate` and the latest `status` date.
+
 The municipal `repaired` and `restoredPlanned` rows report addresses and can
 include effective periods, later reporting dates and a station count. Their
-effective dates may follow the station totals' `asOf` date within the same
-capture. Toplo's
-slide summary supplies separate repair and restored-station counts for faults
-and planned repairs. Cite the article and the slide in the selected capture.
-A missing report or metric stays unknown. A publisher can report zero.
+effective dates may follow the last station reading without changing the
+station window. Toplo's slide summary supplies separate repair and restored-station
+counts for faults and planned repairs. Cite the article and the slide in the
+selected capture. A missing report or metric stays unknown. A publisher can
+report zero.
 
 For an eligible incident, read `GET /v1/heating-links?incidentId=...` with its
 stable Toplo ID. Only a `matched` decision with supporting evidence can supply

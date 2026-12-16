@@ -83,12 +83,13 @@ deadline extensions.
   faults, planned repairs and low pressure. Show the total number of stations
   when the source provides it. Calculate a daily change only between known
   totals on consecutive dates in this series.
-- Use the latest complete municipal station report. Show up to 30 calendar days
-  ending on its report date. Plot the total and the three cause counts with a
-  legend. Break each line at its own missing values and dates, and provide
-  the daily numbers in a keyboard-accessible
-  table. Show the publisher, the source date, and the source-read time when
-  available. Identify an archive timestamp as such.
+- Use the latest complete municipal bulletin. Show up to 30 calendar days
+  ending on the later of the bulletin date and the latest station reading.
+  Repair updates leave this period unchanged. Plot the total and the three
+  cause counts with a legend. Break each line at its own missing values and
+  dates, and provide the daily numbers in a keyboard-accessible table.
+  Credit the publisher with the original bulletin date and the source-read
+  time when available. Identify an archive timestamp as such.
 - Show recent Toplo reports with separate counts for faults repaired, planned
   work completed and stations restored after each. Keep the effective date,
   publication date and link to the original slide. Show the municipality's

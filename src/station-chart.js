@@ -1,6 +1,6 @@
 import { makeCountAxis, makeTimelinePath, svgElement } from "./chart.js";
 import { CRISIS_PUBLICATION } from "./crisis-publication.js";
-import { STATION_CAUSES, STATION_HISTORY_DAYS } from "./station-series.js";
+import { STATION_CAUSES, STATION_HISTORY_DAYS, stationWindowEnd } from "./station-series.js";
 
 const DAY = 86_400_000;
 const measures = [{ key: "without", label: "Общо без топлоподаване" }, ...STATION_CAUSES];
@@ -16,8 +16,8 @@ export function getStationPlot(stations) {
   }
   const counts = rows.flatMap((day) => measures.map(({ key }) => day[key]).filter(Number.isFinite));
   const publication = Date.parse(CRISIS_PUBLICATION.date);
-  const reportDay = Date.parse(stations.reportDate);
-  const markPublication = publication <= reportDay && publication >= reportDay - (STATION_HISTORY_DAYS - 1) * DAY;
+  const windowEnd = Date.parse(stationWindowEnd(stations));
+  const markPublication = publication <= windowEnd && publication >= windowEnd - (STATION_HISTORY_DAYS - 1) * DAY;
   let start = Date.parse(rows[0].date);
   let end = Date.parse(rows.at(-1).date);
   if (markPublication) {

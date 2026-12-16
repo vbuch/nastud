@@ -1,7 +1,7 @@
 import { escapeHtml } from "./data.mjs";
 import { CRISIS_PUBLICATION } from "./src/crisis-publication.js";
 import { getStationPlot } from "./src/station-chart.js";
-import { STATION_CAUSES } from "./src/station-series.js";
+import { STATION_CAUSES, STATION_HISTORY_DAYS, stationWindowEnd } from "./src/station-series.js";
 
 const dayMs = 86_400_000;
 const stationMeasures = [
@@ -181,6 +181,7 @@ function renderStations(history) {
     return `<section class="heating-section"><h2>Абонатни станции без топлоподаване</h2>
       <p class="muted">Няма налична справка за абонатните станции.</p></section>`;
   }
+  const windowEnd = stationWindowEnd(history);
   let denominator = "";
   if (latest.total != null) {
     denominator = `<p class="station-total">от общо ${metric(latest.total)} абонатни станции в София</p>`;
@@ -204,10 +205,10 @@ function renderStations(history) {
       </div>
     </div>
     <h3 class="trend-title">Станции без топлоподаване по дни</h3>
-    <p class="trend-period">Публикувани стойности за последните 30 дни до ${timeTag(history.reportDate)} Дните без данни остават празни.</p>
+    <p class="trend-period">Публикувани стойности за последните ${STATION_HISTORY_DAYS} дни до ${timeTag(windowEnd)} Дните без данни остават празни.</p>
     ${renderTrend(history)}
     ${renderHistoryTable(history.daily)}
-    <p class="report-credit">${sourceLink(history.sourceUrl, "Данни на Столична община")} от ${timeTag(history.reportDate)}
+    <p class="report-credit">${sourceLink(history.sourceUrl, "Бюлетин на Столична община")} от ${timeTag(history.reportDate)}
       ${sourceCheck(history)}</p>
   </section>`;
 }
